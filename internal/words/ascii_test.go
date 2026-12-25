@@ -11,3 +11,13 @@ func TestSlug(t *testing.T) {
 		}
 	}
 }
+
+func TestPlural(t *testing.T) {
+	for in, want := range map[string]string{
+		"order": "orders", "box": "boxes", "category": "categories", "day": "days", "branch": "branches", "": "", "y": "ys",
+	} {
+		if got := Plural(in); got != want {
+			t.Errorf("Plural(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

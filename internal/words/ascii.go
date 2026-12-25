@@ -41,3 +41,25 @@ func ASCII(s string) string {
 
 // Slug writes a name that is safe in addresses and file names.
 func Slug(s string) string { return Kebab(ASCII(s)) }
+
+// Plural gives the usual English plural of a word, keeping its case.
+func Plural(s string) string {
+	low := strings.ToLower(s)
+	end := func(xs ...string) bool {
+		for _, x := range xs {
+			if strings.HasSuffix(low, x) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case s == "":
+		return ""
+	case end("s", "x", "z", "ch", "sh"):
+		return s + "es"
+	case end("y") && !end("ay", "ey", "iy", "oy", "uy") && len(s) > 1:
+		return s[:len(s)-1] + "ies"
+	}
+	return s + "s"
+}
