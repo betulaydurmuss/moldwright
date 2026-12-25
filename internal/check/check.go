@@ -49,6 +49,17 @@ func Run(m *mold.Mold, tr *trial.Result) []Finding {
 	return c.out
 }
 
+// Worst returns the worst level among findings, "" for none.
+func Worst(fs []Finding) string {
+	out := ""
+	for _, f := range fs {
+		if out == "" || rank(f.Level) < rank(out) {
+			out = f.Level
+		}
+	}
+	return out
+}
+
 func rank(level string) int { return slices.Index([]string{Bad, Warn, Info}, level) }
 
 func (c *checker) add(code, file string, line int, format string, args ...any) *Finding {

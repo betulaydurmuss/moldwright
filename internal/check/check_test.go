@@ -1,6 +1,7 @@
 package check
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -33,7 +34,7 @@ func look(t *testing.T, questions, rules string, files ...string) []Finding {
 }
 
 func TestCleanMold(t *testing.T) {
-	if fs := look(t, project, ""); len(fs) != 0 {
+	if fs := look(t, project, ""); len(fs) != 0 || Worst(fs) != "" {
 		t.Fatalf("%+v", fs)
 	}
 }
@@ -81,5 +82,23 @@ func TestFindings(t *testing.T) {
 		if fs[0].File != file || line != string(rune('0'+fs[0].Line)) || fs[0].Message == "" {
 			t.Errorf("%s is at %s:%d, want %s", x.code, fs[0].File, fs[0].Line, x.place)
 		}
+	}
+}
+
+func TestCatalog(t *testing.T) {
+	seen := map[string]bool{}
+	for _, c := range Checks {
+		if seen[c.Code] || c.Title == "" || c.Why == "" || c.Fix == "" || !slices.Contains([]string{Bad, Warn, Info}, c.Level) {
+			t.Errorf("%+v", c)
+		}
+		seen[c.Code] = true
+	}
+	for kind, code := range codeOf {
+		if !seen[code] {
+			t.Errorf("%s has no entry %s", kind, code)
+		}
+	}
+	if Worst([]Finding{{Check: ByCode("no-help")}, {Check: ByCode("idle-rule")}}) != Warn {
+		t.Error("worst")
 	}
 }
