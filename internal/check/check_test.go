@@ -48,6 +48,8 @@ func TestFindings(t *testing.T) {
 		{"template-error", project, "", []string{"files/a.mold", "x\n{{ if }}"}, "files/a.mold:2"},
 		{"unknown-name", project, "", []string{"files/a.mold", "\n{{ projct }}"}, "files/a.mold:2"},
 		{"unknown-name", project, "", []string{"files/{{projct}}.mold", ""}, "files/{{projct}}.mold:0"},
+		{"unknown-name", project + `, {"name": "svc", "type": "records", "title": "S", "fields": [{"name": "id", "type": "text"}]}`, "",
+			[]string{"files/a.mold", "{{ for s in svc }}{{ s.name }}{{ end }}"}, "files/a.mold:1"},
 	} {
 		fs := look(t, x.questions, x.rules, x.files...)
 		if len(fs) != 1 || fs[0].Code != x.code {

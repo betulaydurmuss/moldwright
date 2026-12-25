@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/betulaydurmuss/moldwright/internal/mold"
+	"github.com/betulaydurmuss/moldwright/internal/schema"
 	"github.com/betulaydurmuss/moldwright/internal/tmpl"
 	"github.com/betulaydurmuss/moldwright/internal/trial"
 )
@@ -77,6 +78,9 @@ func (c *checker) uses(file, where string, u tmpl.Uses) {
 			continue
 		}
 		c.used[r.Name] = true
+		if r.Field != "" && q.Type == schema.Records && !slices.ContainsFunc(q.Fields, func(f schema.Question) bool { return f.Name == r.Field }) {
+			c.add("unknown-name", file, line(r.Line), "%sthe records of %s have no field %q", where, r.Name, r.Field)
+		}
 	}
 	for _, i := range u.Includes {
 		c.parts[i.Part] = true
