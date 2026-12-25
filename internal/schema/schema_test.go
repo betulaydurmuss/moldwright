@@ -14,6 +14,22 @@ func describe(t *testing.T, questions string) *Description {
 	return d
 }
 
+func TestParse(t *testing.T) {
+	d, err := Parse([]byte(`{"name": "web-shop", "version": "1.2.0-rc.1", "questions": [
+	  {"name": "license", "type": "choice", "title": "License", "options": ["mit", {"value": "isc", "title": "ISC License"}]}],
+	  "files": [{"match": "LICENSE.mold", "when": "license != \"none\""}, {"match": "s/*", "each": "l in license"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := d.Question("license")
+	if q == nil || q.Label() != "License" || !q.Offers("isc") || q.Offers("bsd") || q.Options[1].Title != "ISC License" {
+		t.Fatalf("question: %+v", q)
+	}
+	if v, x := d.Files[1].Loop(); v != "l" || x == nil || d.Files[0].Condition() == nil || d.Question("x") != nil {
+		t.Fatalf("rules: %+v", d.Files)
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	q := func(s string) string { return `{"name": "m", "version": "1.0.0", "questions": [` + s + `]}` }
 	for in, want := range map[string]string{
@@ -35,6 +51,9 @@ func TestParseErrors(t *testing.T) {
 		q(`{"name": "a", "type": "records", "fields": [{"name": "b", "type": "records", "fields": [{"name": "c", "type": "text"}]}]}`): "a.b: records cannot hold",
 		q(`{"name": "a", "type": "records", "fields": [{"name": "b", "type": "text", "when": "true"}]}`):                               "no when",
 		q(`{"name": "a", "type": "number", "min": 3, "max": 1}`):                                                                       "min is larger",
+		`{"name": "m", "version": "1.0.0", "files": [{"when": "true"}]}`:                                                               "match is missing",
+		`{"name": "m", "version": "1.0.0", "files": [{"match": "a", "when": "("}]}`:                                                    "when:",
+		`{"name": "m", "version": "1.0.0", "files": [{"match": "a", "each": "b"}]}`:                                                    "each:",
 	} {
 		if _, err := Parse([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", in, err, want)

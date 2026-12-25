@@ -155,6 +155,11 @@ func (d *Description) prepare() []error {
 		fail("%d questions are too many; the limit is %d", len(d.Questions), maxQuestions)
 	}
 	errs = append(errs, prepareAll(d.Questions, "", false)...)
+	for i := range d.Files {
+		if err := d.Files[i].prepare(); err != nil {
+			fail("files %q: %w", d.Files[i].Match, err)
+		}
+	}
 	return errs
 }
 
@@ -223,6 +228,23 @@ func (q *Question) checkOptions() error {
 			return fmt.Errorf("option %q is empty or there twice", o.Value)
 		}
 		seen[o.Value] = true
+	}
+	return nil
+}
+
+func (r *Rule) prepare() (err error) {
+	if r.Match == "" {
+		return errors.New("match is missing")
+	}
+	if r.When != "" {
+		if r.when, err = tmpl.ParseExpr(r.When); err != nil {
+			return fmt.Errorf("when: %w", err)
+		}
+	}
+	if r.Each != "" {
+		if r.eachVar, r.eachList, err = tmpl.ParseEach(r.Each); err != nil {
+			return fmt.Errorf("each: %w", err)
+		}
 	}
 	return nil
 }
