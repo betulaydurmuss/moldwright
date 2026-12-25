@@ -1,0 +1,50 @@
+package mold
+
+import (
+	"archive/zip"
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+)
+
+// Open reads a mold from a folder or a zip file on disk.
+func Open(name string) (*Mold, error) {
+	info, err := os.Stat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		if info.Size() > maxTotal {
+			return nil, fmt.Errorf("%s is larger than %d MiB", name, maxTotal>>20)
+		}
+		b, err := os.ReadFile(name) //nolint:gosec // reading the mold the user named is the point
+		if err != nil {
+			return nil, err
+		}
+		return Zip(b)
+	}
+	// A root keeps links inside the mold from leading out of it.
+	root, err := os.OpenRoot(name)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	return Load(root.FS())
+}
+
+// Zip reads a mold from the bytes of a zip file.
+func Zip(b []byte) (*Mold, error) {
+	r, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		return nil, errors.New("this is not a zip file")
+	}
+	if len(r.File) > 2*maxFiles {
+		return nil, fmt.Errorf("the zip has more than %d entries", 2*maxFiles)
+	}
+	root, err := Root(r)
+	if err != nil {
+		return nil, err
+	}
+	return Load(root)
+}

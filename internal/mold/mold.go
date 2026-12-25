@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -250,4 +251,17 @@ func Lines(b []byte) int {
 // Binary tells whether data is not text.
 func Binary(b []byte) bool {
 	return !utf8.Valid(b) || slices.Contains(b[:min(len(b), 8000)], 0)
+}
+
+// Root finds the folder with mold.json: the root itself or the only folder
+// in it, as zip files of repositories have one.
+func Root(fsys fs.FS) (fs.FS, error) {
+	if _, err := fs.Stat(fsys, DescriptionFile); err == nil {
+		return fsys, nil
+	}
+	found, err := fs.Glob(fsys, path.Join("*", DescriptionFile))
+	if err != nil || len(found) != 1 {
+		return nil, ErrNoMold
+	}
+	return fs.Sub(fsys, path.Dir(found[0]))
 }
