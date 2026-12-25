@@ -45,3 +45,40 @@ func TestRun(t *testing.T) {
 		t.Errorf("description: %s", d)
 	}
 }
+
+func TestRunRefuses(t *testing.T) {
+	ok := project("a", "shop")
+	for name, x := range map[string]struct {
+		fs    fstest.MapFS
+		names []Name
+		want  string
+	}{
+		"no name":      {ok, nil, "at least one"},
+		"short":        {ok, []Name{{"p", "ab"}}, "too short"},
+		"bad question": {ok, []Name{{"a-b", "shop"}}, "cannot name"},
+		"twice":        {ok, []Name{{"a", "shop"}, {"a", "desk"}}, "twice"},
+		"braces":       {project("{{x}}", ""), []Name{{"p", "shop"}}, "file name with {{"},
+		"path":         {project("CON", "shop"), []Name{{"p", "shop"}}, "Windows"},
+	} {
+		if _, err := Run(x.fs, "m", x.names); err == nil || !strings.Contains(err.Error(), x.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// Whatever a file holds, the mold gives it back.
+func FuzzRoundTrip(f *testing.F) {
+	for _, s := range []string{"${{ shop }}", "{{shop}}", "$${shop}", "{{ raw }}Shop{{ end }}", "${{\"shop", "\n  {{\nshop\n}}", "SHOP$$shop{", "{${{", "{{{{{shop", "${{'}}'}}"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		for _, name := range []string{"a.go", "a.md", "a.mold"} {
+			if name == "a.mold" && strings.ContainsRune(s, 0) {
+				continue
+			}
+			if _, err := Run(project(name, s), "m", []Name{{"project", "shop"}}); err != nil && !strings.Contains(err.Error(), "binary") {
+				t.Fatalf("%q: %v", s, err)
+			}
+		}
+	})
+}
