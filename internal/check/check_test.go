@@ -55,6 +55,10 @@ func TestFindings(t *testing.T) {
 		{"asked-later", `{"name": "early", "type": "text", "title": "E", "default": "{{ project }}"}, ` + project, "", []string{"files/a.mold", "{{ early }}"}, "mold.json:0"},
 		{"unknown-part", project, "", []string{"files/a.mold", `{{ include "x" }}`}, "files/a.mold:1"},
 		{"unknown-option", project + license, "", []string{"files/a.mold", `{{ if license == "bsd" }}{{ end }}`}, "files/a.mold:1"},
+		{"bad-answers", project + `, {"name": "port", "type": "number", "title": "P", "default": 9, "max": 5}`, "", []string{"files/a.mold", "{{ port }}"}, "mold.json:0"},
+		{"bad-answers", project, "", []string{"samples/second.json", `{"project": 5}`}, "samples/second.json:0"},
+		{"bad-path", project + docker, "", []string{"files/{{docker.quote}}.mold", ""}, "files/{{docker.quote}}.mold:0"},
+		{"name-clash", project, "", []string{"files/readme", ""}, "files/readme:0"},
 		{"render-error", project + `, {"name": "l", "type": "list", "title": "L", "default": ["a"]}`, "", []string{"files/a.mold", "{{ l | first }}"}, "files/a.mold:1"},
 		{"broken-output", project + docker, "", []string{"files/a.json.mold", "[1\n{{ if docker }}\n, 2,\n{{ end }}\n]"}, "files/a.json.mold:5"},
 		{"unused-question", project + docker, "", nil, "mold.json:0"},
@@ -64,6 +68,7 @@ func TestFindings(t *testing.T) {
 		{"unrendered-tag", project, "", []string{"files/a", "x\n${{ project }}\n{{ project }}"}, "files/a:3"},
 		{"secret-question", project + `, {"name": "db_password", "type": "text", "title": "P"}`, "", []string{"files/a.mold", "{{ db_password }}"}, "mold.json:0"},
 		{"plain-script", project, "", []string{"files/run.sh", "#!/bin/sh\n"}, "files/run.sh:0"},
+		{"untidy-go", project, "", []string{"files/a.go", "package a\nvar  x int\n"}, "files/a.go:0"},
 		{"no-samples", project, "", []string{"samples/first.json", "-"}, "samples:0"},
 		{"no-help", project + `, {"name": "docker", "type": "bool"}`, "", []string{"files/a.mold", "{{ docker }}"}, "mold.json:0"},
 	} {
