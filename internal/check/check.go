@@ -1,0 +1,122 @@
+package check
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/betulaydurmuss/moldwright/internal/mold"
+	"github.com/betulaydurmuss/moldwright/internal/tmpl"
+	"github.com/betulaydurmuss/moldwright/internal/trial"
+)
+
+// Finding is something to look at in a mold.
+type Finding struct {
+	Check
+	File    string `json:"file"`
+	Line    int    `json:"line,omitempty"`
+	Message string `json:"message"`
+	// Case is the first trial that shows it, and Cases how many do.
+	Case  string `json:"case,omitempty"`
+	Cases int    `json:"cases,omitempty"`
+}
+
+type checker struct {
+	m     *mold.Mold
+	out   []Finding
+	used  map[string]bool // questions
+	parts map[string]bool
+}
+
+// Run looks a mold over. The trials have to be those of the same mold.
+func Run(m *mold.Mold, tr *trial.Result) []Finding {
+	c := &checker{m: m, out: []Finding{}, used: map[string]bool{}, parts: map[string]bool{}}
+	for _, e := range m.Broken {
+		c.add("template-error", e.File, e.Line, "%s", e.Msg)
+	}
+	c.questions()
+	c.templates()
+	slices.SortStableFunc(c.out, func(a, b Finding) int {
+		return cmp.Or(rank(a.Level)-rank(b.Level), strings.Compare(a.File, b.File), a.Line-b.Line)
+	})
+	return c.out
+}
+
+func rank(level string) int { return slices.Index([]string{Bad, Warn, Info}, level) }
+
+func (c *checker) add(code, file string, line int, format string, args ...any) *Finding {
+	c.out = append(c.out, Finding{Check: ByCode(code), File: file, Line: line, Message: fmt.Sprintf(format, args...)})
+	return &c.out[len(c.out)-1]
+}
+
+func (c *checker) questions() {
+	for i := range c.m.Questions {
+		q := &c.m.Questions[i]
+		for _, u := range q.Uses() {
+			c.uses(mold.DescriptionFile, "question "+q.Name+": ", u)
+		}
+	}
+}
+
+// inPath opens messages about the name of a file.
+const inPath = "in its path, "
+
+// uses checks the names a template or expression refers to.
+func (c *checker) uses(file, where string, u tmpl.Uses) {
+	line := func(n int) int {
+		if file == mold.DescriptionFile || where == inPath {
+			return 0
+		}
+		return n
+	}
+	for _, r := range u.Refs {
+		q := c.m.Question(r.Name)
+		if q == nil {
+			c.add("unknown-name", file, line(r.Line), "%sthere is no question %q", where, r.Name)
+			continue
+		}
+		c.used[r.Name] = true
+	}
+	for _, i := range u.Includes {
+		c.parts[i.Part] = true
+	}
+}
+
+func (c *checker) templates() {
+	for i := range c.m.Description.Files {
+		r := &c.m.Description.Files[i]
+		where := fmt.Sprintf("rule %q: ", r.Match)
+		if x := r.Condition(); x != nil {
+			c.uses(mold.DescriptionFile, where, tmpl.UsesOf(x, nil))
+		}
+		if v, x := r.Loop(); v != "" {
+			c.uses(mold.DescriptionFile, where, tmpl.UsesOf(x, nil))
+		}
+	}
+	// What a part may name depends on who includes it, so loop variables of
+	// any file are let through there.
+	loops := map[string]string{}
+	for _, f := range c.m.Files {
+		scope := f.Scope()
+		for k, v := range scope {
+			loops[k] = v
+		}
+		if f.Path != nil {
+			c.uses(mold.FilesDir+"/"+f.Source, inPath, f.Path.Uses(scope))
+		}
+		if f.Template != nil {
+			c.uses(mold.FilesDir+"/"+f.Source, "", f.Template.Uses(scope))
+		}
+	}
+	for _, p := range c.m.Parts {
+		if t := c.m.Included[p.Name]; t != nil {
+			c.uses(t.File, "", t.Uses(loops))
+		}
+	}
+	if t, err := tmpl.Parse(mold.DescriptionFile, c.m.Next); err != nil {
+		c.add("template-error", mold.DescriptionFile, 0, "next: %v", err)
+	} else {
+		c.uses(mold.DescriptionFile, "next: ", t.Uses(nil))
+	}
+}

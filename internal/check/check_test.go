@@ -1,0 +1,62 @@
+package check
+
+import (
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/betulaydurmuss/moldwright/internal/mold"
+	"github.com/betulaydurmuss/moldwright/internal/trial"
+)
+
+const project = `{"name": "project", "type": "text", "title": "Name", "required": true}`
+
+func look(t *testing.T, questions, rules string, files ...string) []Finding {
+	t.Helper()
+	m := fstest.MapFS{
+		"mold.json":          {Data: []byte(`{"name": "m", "version": "1.0.0", "questions": [` + questions + `], "files": [` + rules + `]}`)},
+		"files/README.mold":  {Data: []byte("{{ project }}\n")},
+		"samples/first.json": {Data: []byte(`{"project": "One"}`)},
+	}
+	for i := 0; i < len(files); i += 2 {
+		if files[i+1] == "-" {
+			delete(m, files[i])
+			continue
+		}
+		m[files[i]] = &fstest.MapFile{Data: []byte(files[i+1])}
+	}
+	out, err := mold.Load(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Run(out, trial.Run(out))
+}
+
+func TestCleanMold(t *testing.T) {
+	if fs := look(t, project, ""); len(fs) != 0 {
+		t.Fatalf("%+v", fs)
+	}
+}
+
+// Each mold here has one mistake and must get exactly that finding.
+func TestFindings(t *testing.T) {
+	for _, x := range []struct {
+		code, questions, rules string
+		files                  []string
+		place                  string
+	}{
+		{"template-error", project, "", []string{"files/a.mold", "x\n{{ if }}"}, "files/a.mold:2"},
+		{"unknown-name", project, "", []string{"files/a.mold", "\n{{ projct }}"}, "files/a.mold:2"},
+		{"unknown-name", project, "", []string{"files/{{projct}}.mold", ""}, "files/{{projct}}.mold:0"},
+	} {
+		fs := look(t, x.questions, x.rules, x.files...)
+		if len(fs) != 1 || fs[0].Code != x.code {
+			t.Errorf("%s: %+v", x.code, fs)
+			continue
+		}
+		file, line, _ := strings.Cut(x.place, ":")
+		if fs[0].File != file || line != string(rune('0'+fs[0].Line)) || fs[0].Message == "" {
+			t.Errorf("%s is at %s:%d, want %s", x.code, fs[0].File, fs[0].Line, x.place)
+		}
+	}
+}
