@@ -41,7 +41,7 @@ func TestResolveProblems(t *testing.T) {
 	}
 	for _, want := range []string{
 		"project needs an answer", "port has a default that has to be at most 5", `early has a default that cannot be worked out: there is no "later"`, "odd when: only numbers",
-		"projcet is not a question of this mold", "sum is computed", "zz is not a question of this mold\n",
+		"projcet is not a question of this mold; is it project?", "sum is computed", "zz is not a question of this mold\n",
 	} {
 		if !strings.Contains(all.String(), want) {
 			t.Errorf("missing %q in\n%s", want, all.String())

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/betulaydurmuss/moldwright/internal/tmpl"
 )
@@ -58,6 +59,9 @@ func (d *Description) Resolve(answers map[string]any) *Resolved {
 	for _, k := range slices.Sorted(maps.Keys(answers)) {
 		if q := d.Question(k); q == nil {
 			msg := "is not a question of this mold"
+			if near := d.near(k); near != "" {
+				msg += "; is it " + near + "?"
+			}
 			r.Problems = append(r.Problems, Problem{k, msg})
 		} else if q.Computed != "" {
 			r.Problems = append(r.Problems, Problem{k, "is computed and cannot be answered"})
@@ -122,4 +126,40 @@ func reason(err error) error {
 		return errors.New(at.Msg)
 	}
 	return err
+}
+
+// near finds the question whose name differs by a slip of the finger.
+func (d *Description) near(k string) string {
+	k = strings.ToLower(k)
+	for i := range d.Questions {
+		if n := d.Questions[i].Name; slip(k, strings.ToLower(n)) {
+			return n
+		}
+	}
+	return ""
+}
+
+// slip tells whether two words differ by at most two letters added, left
+// out or changed, and share more than they differ in.
+func slip(a, b string) bool {
+	if len(a) > 64 || len(b) > 64 || min(len(a), len(b)) < 3 {
+		return false
+	}
+	row := make([]int, len(b)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		diag := row[0]
+		row[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := diag
+			if a[i-1] != b[j-1] {
+				cost++
+			}
+			diag = row[j]
+			row[j] = min(cost, row[j]+1, row[j-1]+1)
+		}
+	}
+	return row[len(b)] <= 2
 }
