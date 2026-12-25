@@ -98,4 +98,10 @@ func TestOtherSites(t *testing.T) {
 			t.Errorf("%s: %d", host, w.Code)
 		}
 	}
+	if w := do(s, "POST", "/api/molds/m1/cast", "{}", "Sec-Fetch-Site", "cross-site"); w.Code != 403 {
+		t.Errorf("cross-site post: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/molds/m1/cast", "{}", "Sec-Fetch-Site", "same-origin"); w.Code != 200 {
+		t.Errorf("own post: %d", w.Code)
+	}
 }

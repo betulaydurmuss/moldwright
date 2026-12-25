@@ -71,6 +71,9 @@ func New(opt Options) *Server {
 	s.mux.Handle("GET /api/molds/{id}/report", s.guard(s.report))
 	s.mux.Handle("GET /api/molds/{id}/pack", s.guard(s.pack))
 	s.mux.Handle("POST /api/molds", s.guard(s.upload))
+	s.mux.Handle("POST /api/molds/{id}/cast", s.guard(s.cast))
+	s.mux.Handle("POST /api/molds/{id}/zip", s.guard(s.zip))
+	s.mux.Handle("POST /api/compare", s.guard(s.compare))
 	s.mux.Handle("GET /api/checks", s.guard(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, check.Checks)
 	}))
