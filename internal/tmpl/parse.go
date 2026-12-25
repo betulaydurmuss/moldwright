@@ -224,6 +224,8 @@ func (r *reader) body() ([]node, error) {
 			n = printNode{t.line, x}
 		case "if":
 			n, err = r.branch(t)
+		case "for":
+			n, err = r.loop(t)
 		}
 		if err != nil {
 			return nil, err
@@ -269,4 +271,40 @@ func (r *reader) branch(t tag) (node, error) {
 			}
 		}
 	}
+}
+
+func (r *reader) loop(t tag) (node, error) {
+	v, x, err := ParseEach(t.rest)
+	if err != nil {
+		return nil, r.fail(t.line, "%v", err)
+	}
+	n := forNode{line: t.line, v: v, x: x}
+	if n.body, err = r.body(); err != nil {
+		return nil, err
+	}
+	if r.at < len(r.tags) && r.tags[r.at].word == "else" {
+		if e := r.tags[r.at]; e.rest != "" {
+			return nil, r.fail(e.line, "the {{ else }} of a loop stands alone")
+		}
+		r.at++
+		if n.none, err = r.body(); err != nil {
+			return nil, err
+		}
+	}
+	if r.at == len(r.tags) || r.tags[r.at].word != "end" {
+		return nil, r.fail(t.line, "{{ for }} is never closed with {{ end }}")
+	}
+	r.at++
+	return n, nil
+}
+
+// ParseEach reads "item in items", as loops and file rules write it.
+func ParseEach(s string) (string, Expr, error) {
+	v, rest, ok := strings.Cut(strings.TrimSpace(s), " in ")
+	v = strings.TrimSpace(v)
+	if !ok || !IsName(v) {
+		return "", nil, errors.New(`a loop is written as "item in items"`)
+	}
+	x, err := ParseExpr(rest)
+	return v, x, err
 }

@@ -252,6 +252,11 @@ func (r *run) nodes(file string, ns []node, env *Env, why []string, deep int) er
 			if err == nil {
 				line, err = r.branch(file, n, env, why, deep)
 			}
+		case forNode:
+			line = n.line
+			if err == nil {
+				err = r.loop(file, n, env, why, deep)
+			}
 		}
 		if err != nil {
 			var at *Error
@@ -281,6 +286,33 @@ func (r *run) branch(file string, n ifNode, env *Env, why []string, deep int) (i
 		return a.line, r.nodes(file, a.body, env, why, deep)
 	}
 	return n.arms[0].line, nil
+}
+
+func (r *run) loop(file string, n forNode, env *Env, why []string, deep int) error {
+	v, from, err := env.Eval(n.x)
+	if err != nil {
+		return err
+	}
+	xs, ok := v.([]any)
+	if !ok {
+		return fmt.Errorf("can only repeat over a list, not over %s", Kind(v))
+	}
+	why = merge(why, from)
+	if len(xs) == 0 {
+		return r.nodes(file, n.none, env, why, deep)
+	}
+	for i, x := range xs {
+		if r.steps++; r.steps > maxSteps {
+			return errors.New("the template repeats itself too often")
+		}
+		inner := env.With(n.v, x, from).With("loop", map[string]any{
+			"index": float64(i + 1), "first": i == 0, "last": i == len(xs)-1, "count": float64(len(xs)),
+		}, from)
+		if err := r.nodes(file, n.body, inner, why, deep); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // indentLines puts indent before every line of s that is not empty; start
