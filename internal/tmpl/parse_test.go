@@ -79,3 +79,15 @@ func TestTemplateErrors(t *testing.T) {
 		}
 	}
 }
+
+func FuzzParse(f *testing.F) {
+	for _, s := range []string{"{{ if docker }}a{{ else }}b{{ end }}", "${{ x }}{{ raw }}{{ end }}", "{{ include \"note\" }}\n", "{{ hosts | join(\", \") }}"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, src string) {
+		out, err := render(t, src)
+		if err == nil && !strings.Contains(src, "{{") && out != src {
+			t.Fatalf("%q became %q", src, out)
+		}
+	})
+}
