@@ -31,6 +31,8 @@ func CheckPath(p string) error {
 		return fmt.Errorf("%.40q... is longer than 240 bytes", p)
 	case !utf8.ValidString(p):
 		return errors.New("the path is not valid UTF-8")
+	case strings.EqualFold(p, LockFile):
+		return fmt.Errorf("%s belongs to moldwright", LockFile)
 	}
 	for _, r := range p {
 		if strings.ContainsRune(`\:*?"<>|`, r) || unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
