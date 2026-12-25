@@ -1,6 +1,7 @@
 package tmpl
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -49,6 +50,21 @@ func TestExpressionErrors(t *testing.T) {
 		}
 		if _, _, err := eval(t, src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%.30s: %v, want %q", src, err, want)
+		}
+	}
+}
+
+func TestEvalTellsWhatItLookedAt(t *testing.T) {
+	_, from, err := eval(t, `docker and project.kebab == license`)
+	if err != nil || !slices.Equal(from, []string{"docker", "license", "project"}) {
+		t.Fatalf("%v %v", from, err)
+	}
+}
+
+func TestIsName(t *testing.T) {
+	for s, want := range map[string]bool{"a": true, "a_b2": true, "2a": false, "": false, "for": false, "a-b": false, "ş": false} {
+		if IsName(s) != want {
+			t.Errorf("IsName(%q)", s)
 		}
 	}
 }
