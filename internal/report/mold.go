@@ -5,9 +5,11 @@ import (
 	"io"
 	"strings"
 
+	"github.com/betulaydurmuss/moldwright/internal/check"
 	"github.com/betulaydurmuss/moldwright/internal/mold"
 	"github.com/betulaydurmuss/moldwright/internal/schema"
 	"github.com/betulaydurmuss/moldwright/internal/tmpl"
+	"github.com/betulaydurmuss/moldwright/internal/trial"
 )
 
 // Line is a mold in a list.
@@ -123,9 +125,115 @@ func given(q *schema.Question) string {
 	return "?"
 }
 
+// Findings writes what the checks found.
+func Findings(w io.Writer, format, name string, fs []check.Finding) error {
+	if format == JSON {
+		return writeJSON(w, fs)
+	}
+	var b strings.Builder
+	n := map[string]int{}
+	for _, f := range fs {
+		n[f.Level]++
+	}
+	if len(fs) == 0 {
+		heading(&b, format, 1, name+": nothing to improve")
+		return finish(w, &b)
+	}
+	heading(&b, format, 1, fmt.Sprintf("%s: %d bad, %d warn, %d info", name, n[check.Bad], n[check.Warn], n[check.Info]))
+	var rows [][]string
+	for _, f := range fs {
+		msg := f.Message
+		if f.Case != "" {
+			msg += " (" + f.Case + more(f.Cases-1) + ")"
+		}
+		rows = append(rows, []string{f.Level, f.Code, place(f.File, f.Line), msg})
+	}
+	table(&b, format, []string{"level", "check", "where", "what"}, rows)
+	return finish(w, &b)
+}
+
 func more(n int) string {
 	if n <= 0 {
 		return ""
 	}
 	return fmt.Sprintf(" and %d more", n)
+}
+
+// Checks writes the catalog.
+func Checks(w io.Writer, format string) error {
+	if format == JSON {
+		return writeJSON(w, check.Checks)
+	}
+	var b strings.Builder
+	var rows [][]string
+	for _, c := range check.Checks {
+		rows = append(rows, []string{c.Code, c.Level, c.Title, c.Fix})
+	}
+	table(&b, format, []string{"check", "level", "what", "remedy"}, rows)
+	return finish(w, &b)
+}
+
+// Filters writes the filters of the template language.
+func Filters(w io.Writer, format string) error {
+	if format == JSON {
+		return writeJSON(w, tmpl.Filters)
+	}
+	var b strings.Builder
+	var rows [][]string
+	for _, f := range tmpl.Filters {
+		rows = append(rows, []string{f.Name, f.Example, strings.ReplaceAll(f.Result, "\n", `\n`), f.Help})
+	}
+	table(&b, format, []string{"filter", "example", "gives", "for"}, rows)
+	return finish(w, &b)
+}
+
+// Trials writes the cases that failed, and all of them if asked to.
+func Trials(w io.Writer, format string, r *trial.Result, all bool) error {
+	if format == JSON {
+		return writeJSON(w, r)
+	}
+	var b strings.Builder
+	title := fmt.Sprintf("%s, %d failed", plural(len(r.Cases), "trial"), r.Failed)
+	if r.Combinations > 1 {
+		title += fmt.Sprintf("; every pair of answers out of %.0f combinations", r.Combinations)
+	}
+	if r.Cut {
+		title += ", as far as the limits allow"
+	}
+	heading(&b, format, 1, title)
+	var rows [][]string
+	for _, c := range r.Cases {
+		if c.OK && !all {
+			continue
+		}
+		result := "ok"
+		what := setting(r, c)
+		if !c.OK {
+			result = "failed"
+			p := c.Problems[0]
+			for _, x := range c.Problems {
+				if x.Kind != trial.NotTidy {
+					p = x
+					break
+				}
+			}
+			if what != "" {
+				what += ": "
+			}
+			what += p.String() + more(len(c.Problems)-1)
+		}
+		rows = append(rows, []string{c.Name, result, fmt.Sprint(c.Files), what})
+	}
+	if len(rows) > 0 {
+		table(&b, format, []string{"case", "result", "files", "what"}, rows)
+	}
+	return finish(w, &b)
+}
+
+func setting(r *trial.Result, c trial.Case) string {
+	var out []string
+	for d, v := range c.Set {
+		out = append(out, r.Dimensions[d].Question+"="+r.Dimensions[d].Values[v].Label)
+	}
+	return strings.Join(out, " ")
 }
