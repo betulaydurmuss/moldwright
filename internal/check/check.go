@@ -90,6 +90,9 @@ func (c *checker) uses(file, where string, u tmpl.Uses) {
 	}
 	for _, i := range u.Includes {
 		c.parts[i.Part] = true
+		if _, ok := c.m.Included[i.Part]; !ok {
+			c.add("unknown-part", file, line(i.Line), "%sthere is no part %q", where, i.Part)
+		}
 	}
 }
 
