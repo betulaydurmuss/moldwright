@@ -21,3 +21,16 @@ func TestFilterExamples(t *testing.T) {
 		}
 	}
 }
+
+func TestFiltersDoNotExplode(t *testing.T) {
+	long := NewEnv(map[string]any{"s": strings.Repeat("a\n", 9000), "l": strings.Repeat("x", 9000)})
+	for _, src := range []string{`s | indent(200)`, `s | prefix(l)`, `s | replace("a", l)`, `s | split("a") | join(l)`} {
+		x, err := ParseExpr(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := long.Eval(x); err == nil || !strings.Contains(err.Error(), "too long") {
+			t.Errorf("%s: %v", src, err)
+		}
+	}
+}

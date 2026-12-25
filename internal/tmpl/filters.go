@@ -96,7 +96,20 @@ var Filters = []Filter{
 		}
 		return strings.ReplaceAll(s, a[0], a[1]), nil
 	})},
+	{"split", 1, "a list, cut at a separator", `"a/b/c" | split("/") | join(" ")`, "a b c", withTexts(func(s string, a []string) (any, error) {
+		out := []any{}
+		for _, x := range strings.Split(s, a[0]) {
+			out = append(out, x)
+		}
+		return out, nil
+	})},
 	{"indent", 1, "every line after the first moved right", `"a\nb" | indent(2)`, "a\n  b", indentBy},
+	{"prefix", 1, "every line with a text before it, for comments", `"a\nb" | prefix("# ")`, "# a\n# b", withTexts(func(s string, a []string) (any, error) {
+		if (strings.Count(s, "\n")+1)*len(a[0])+len(s) > maxText {
+			return nil, errors.New("the result is too long")
+		}
+		return a[0] + strings.ReplaceAll(s, "\n", "\n"+a[0]), nil
+	})},
 	{"join", 1, "a list as text", `["a", "b"] | join(", ")`, "a, b", join},
 	{"count", 0, "how many items a list or letters a text has", `["a", "b"] | count`, "2", func(v any, _ []any) (any, error) {
 		switch x := v.(type) {
