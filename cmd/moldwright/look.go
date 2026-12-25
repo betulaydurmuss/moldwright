@@ -1,11 +1,15 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/betulaydurmuss/moldwright/internal/builtin"
+	"github.com/betulaydurmuss/moldwright/internal/cast"
 	"github.com/betulaydurmuss/moldwright/internal/check"
+	"github.com/betulaydurmuss/moldwright/internal/diff"
 	"github.com/betulaydurmuss/moldwright/internal/report"
 	"github.com/betulaydurmuss/moldwright/internal/trial"
 )
@@ -15,6 +19,7 @@ func init() {
 	register(command{"show", "show what a mold asks and what it holds", showCmd})
 	register(command{"check", "look for mistakes in a mold", checkCmd})
 	register(command{"test", "cast a mold with every pair of answers", testCmd})
+	register(command{"compare", "show what other answers or another mold change", compareCmd})
 	register(command{"checks", "list what check looks for", tableCmd("checks", report.Checks)})
 	register(command{"filters", "list the filters of the template language", tableCmd("filters", report.Filters)})
 }
@@ -107,4 +112,49 @@ func testCmd(args []string, stdout, stderr io.Writer) error {
 		return errFailed
 	}
 	return nil
+}
+
+func compareCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("compare", stderr, "<mold>")
+	file, set := answerFlags(fs)
+	change := setFlag{}
+	fs.Var(change, "to", "an answer of the other side as name=value; may be given many times")
+	with := fs.String("with", "", "another mold for the other side, such as a newer version")
+	names := fs.Bool("names", false, "only list the files, not their lines")
+	format := formatFlag(fs)
+	if err := parse(fs, args, 1); err != nil {
+		return err
+	}
+	if len(change) == 0 && *with == "" {
+		return errors.New("say what is different: other answers with -to, or another mold with -with")
+	}
+	a, err := openMold(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	b := a
+	if *with != "" {
+		if b, err = openMold(*with); err != nil {
+			return err
+		}
+	}
+	answers, err := answersFrom(*file, set, os.Stdin)
+	if err != nil {
+		return err
+	}
+	if len(answers) == 0 && len(a.Samples) > 0 {
+		answers = a.Samples[0].Answers
+	}
+	before := cast.Build(a, answers)
+	other, _ := answersFrom("", change, nil)
+	for k, v := range answers {
+		if _, there := other[k]; !there {
+			other[k] = v
+		}
+	}
+	after := cast.Build(b, other)
+	if err := errors.Join(before.Err(), after.Err()); err != nil {
+		return err
+	}
+	return report.Compare(stdout, *format, diff.Projects(before, after), !*names)
 }

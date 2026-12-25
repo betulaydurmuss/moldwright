@@ -13,6 +13,9 @@ func TestLook(t *testing.T) {
 		{"check first-draft -fail-on never", 0, "unknown-option"},
 		{"test go-service -all", 0, "order-desk"},
 		{"test first-draft", 1, "failed"},
+		{"compare go-service -to docker=yes -names", 0, "added    Dockerfile"},
+		{"compare go-service -to storage=memory", 0, "-func Open"},
+		{"compare go-service -with DIR/go-service", 0, "0 files differ"},
 		{"checks", 0, "never-written"},
 		{"filters -format markdown", 0, "| kebab |"},
 	})
@@ -27,5 +30,7 @@ func TestLookWrong(t *testing.T) {
 		{"list extra", 2, "usage"},
 		{"check -nope x", 2, "flag provided but not defined"},
 		{"check go-service -fail-on some", 1, "want bad, warn"},
+		{"compare go-service", 1, "say what is different"},
+		{"compare go-service -to dokcer=no", 1, "is it docker?"},
 	})
 }
