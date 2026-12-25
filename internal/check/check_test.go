@@ -40,6 +40,7 @@ func TestCleanMold(t *testing.T) {
 
 // Each mold here has one mistake and must get exactly that finding.
 func TestFindings(t *testing.T) {
+	const license = `, {"name": "license", "type": "choice", "title": "License", "options": ["mit", "isc"]}`
 	for _, x := range []struct {
 		code, questions, rules string
 		files                  []string
@@ -52,6 +53,7 @@ func TestFindings(t *testing.T) {
 			[]string{"files/a.mold", "{{ for s in svc }}{{ s.name }}{{ end }}"}, "files/a.mold:1"},
 		{"asked-later", `{"name": "early", "type": "text", "title": "E", "default": "{{ project }}"}, ` + project, "", []string{"files/a.mold", "{{ early }}"}, "mold.json:0"},
 		{"unknown-part", project, "", []string{"files/a.mold", `{{ include "x" }}`}, "files/a.mold:1"},
+		{"unknown-option", project + license, "", []string{"files/a.mold", `{{ if license == "bsd" }}{{ end }}`}, "files/a.mold:1"},
 	} {
 		fs := look(t, x.questions, x.rules, x.files...)
 		if len(fs) != 1 || fs[0].Code != x.code {

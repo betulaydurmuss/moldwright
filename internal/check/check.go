@@ -88,6 +88,11 @@ func (c *checker) uses(file, where string, u tmpl.Uses) {
 			c.add("unknown-name", file, line(r.Line), "%sthe records of %s have no field %q", where, r.Name, r.Field)
 		}
 	}
+	for _, m := range u.Matches {
+		if q := c.m.Question(m.Name); q != nil && len(q.Options) > 0 && !q.Offers(m.Text) {
+			c.add("unknown-option", file, line(m.Line), "%s%s has no option %q", where, m.Name, m.Text)
+		}
+	}
 	for _, i := range u.Includes {
 		c.parts[i.Part] = true
 		if _, ok := c.m.Included[i.Part]; !ok {
