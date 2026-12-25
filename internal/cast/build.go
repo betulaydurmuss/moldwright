@@ -200,6 +200,12 @@ func (b *builder) one(f *mold.File, env *tmpl.Env, why []string, exec bool) {
 		b.fail(Problem{Kind: BadPath, File: source, Message: err.Error()})
 		return
 	}
+	key := strings.ToLower(out.Path)
+	if other, taken := b.seen[key]; taken {
+		b.fail(Problem{Kind: Collision, File: source, Message: fmt.Sprintf("writes %s, and so does %s", out.Path, other)})
+		return
+	}
+	b.seen[key] = source
 	if f.Template != nil {
 		if out.Pieces, err = tmpl.Render(f.Template, env, b.m.Included); b.failed(BadRender, source, err) {
 			return

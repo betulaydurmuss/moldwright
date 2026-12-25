@@ -88,6 +88,9 @@ func TestBuildProblems(t *testing.T) {
 		"render":    {[]string{"files/b.mold", "\n{{ nope }}"}, answers(), BadRender, `files/b.mold:2: there is no "nope"`},
 		"path name": {[]string{"files/{{nope}}/b", ""}, answers(), BadPath, `there is no "nope"`},
 		"escape":    {[]string{"files/{{project}}/b", ""}, map[string]any{"project": ".."}, BadPath, "leaves its folder"},
+		"collision": {[]string{"files/readme", ""}, answers(), Collision, "and so does files/README.mold"},
+		"two items": {nil, map[string]any{"project": "x", "services": []any{map[string]any{"name": "a b"}, map[string]any{"name": "a-b"}}},
+			Collision, "writes svc/a-b.go"},
 	} {
 		p := Build(shop(t, "1.0.0", x.extra...), x.answers)
 		if !slices.ContainsFunc(p.Problems, func(p Problem) bool { return p.Kind == x.kind && strings.Contains(p.String(), x.want) }) {
