@@ -84,6 +84,9 @@ var Filters = []Filter{
 	{"ascii", 0, "accented letters replaced by plain ones", `"Łódź" | ascii`, "Lodz", onText(words.ASCII)},
 	{"upper", 0, "all capitals", `"desk" | upper`, "DESK", onText(strings.ToUpper)},
 	{"lower", 0, "all small letters", `"Desk" | lower`, "desk", onText(strings.ToLower)},
+	{"plural", 0, "the usual English plural", `"category" | plural`, "categories", onText(words.Plural)},
+	{"trim", 0, "without spaces and line ends around it", `"  desk " | trim`, "desk", onText(strings.TrimSpace)},
+	{"quote", 0, "in double quotes, escaped as JSON, Go and YAML read it", `"say \"hi\"" | quote`, `"say \"hi\""`, onText(quote)},
 	{"replace", 2, "one text put in place of another", `"a.b.c" | replace(".", "/")`, "a/b/c", withTexts(func(s string, a []string) (any, error) {
 		if a[0] == "" {
 			return nil, errors.New("cannot replace an empty text")
