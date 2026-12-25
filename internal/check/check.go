@@ -39,6 +39,7 @@ func Run(m *mold.Mold, tr *trial.Result) []Finding {
 	c.questions()
 	c.templates()
 	c.unused()
+	c.files(tr)
 	slices.SortStableFunc(c.out, func(a, b Finding) int {
 		return cmp.Or(rank(a.Level)-rank(b.Level), strings.Compare(a.File, b.File), a.Line-b.Line)
 	})
@@ -152,6 +153,15 @@ func (c *checker) unused() {
 	for _, p := range c.m.Parts {
 		if !c.parts[p.Name] {
 			c.add("unused-part", mold.PartsDir+"/"+p.Name, 0, "no template includes it")
+		}
+	}
+}
+
+func (c *checker) files(tr *trial.Result) {
+	for _, f := range c.m.Files {
+		name := mold.FilesDir + "/" + f.Source
+		if tr.Written[name] == 0 && tr.Failed == 0 {
+			c.add("never-written", name, 0, "none of %d trials wrote it", len(tr.Cases))
 		}
 	}
 }
