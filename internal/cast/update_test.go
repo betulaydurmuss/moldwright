@@ -61,6 +61,39 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
+func TestUpdateRefuses(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := PlanUpdate(dir, shop(t, "1.0.0"), nil); err == nil || !strings.Contains(err.Error(), "not cast by moldwright") {
+		t.Errorf("no lock: %v", err)
+	}
+	castTo(t, dir)
+	other := shop(t, "1.0.0")
+	other.Name = "blog"
+	if _, err := PlanUpdate(dir, other, nil); err == nil || !strings.Contains(err.Error(), "cast from shop") {
+		t.Errorf("other mold: %v", err)
+	}
+	write(t, dir, LockFile, `{"mold": "shop", "files": {"../../x": "1"}}`)
+	if _, err := PlanUpdate(dir, shop(t, "1.0.0"), nil); err == nil || !strings.Contains(err.Error(), "leaves its folder") {
+		t.Errorf("lock with a path outside: %v", err)
+	}
+	write(t, dir, LockFile, `{`)
+	if _, _, err := Status(dir); err == nil {
+		t.Error("read a broken lock")
+	}
+}
+
+// Answers the mold no longer asks for are dropped and named.
+func TestUpdateDropsAnswers(t *testing.T) {
+	dir := t.TempDir()
+	castTo(t, dir)
+	b := read(t, dir, LockFile)
+	write(t, dir, LockFile, strings.Replace(b, `"answers": {`, `"answers": {"colour": "red",`, 1))
+	plan, err := PlanUpdate(dir, shop(t, "2.0.0"), nil)
+	if err != nil || len(plan.Dropped) != 1 || plan.Dropped[0] != "colour" {
+		t.Fatalf("%+v %v", plan, err)
+	}
+}
+
 func TestStatus(t *testing.T) {
 	dir := t.TempDir()
 	castTo(t, dir)
