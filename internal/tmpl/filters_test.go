@@ -22,6 +22,17 @@ func TestFilterExamples(t *testing.T) {
 	}
 }
 
+func TestFilterRefusals(t *testing.T) {
+	for _, src := range []string{
+		`port | kebab`, `services | upper`, `project | replace("", "x")`, `project | indent(-1)`, `project | indent("a")`,
+		`project | replace(1, 2)`, `project | join(",")`, `services | join(",")`, `services | sort`, `docker | count`, `port | first`, `port | split(",")`,
+	} {
+		if v, _, err := eval(t, src); err == nil {
+			t.Errorf("%s gave %v", src, v)
+		}
+	}
+}
+
 func TestFiltersDoNotExplode(t *testing.T) {
 	long := NewEnv(map[string]any{"s": strings.Repeat("a\n", 9000), "l": strings.Repeat("x", 9000)})
 	for _, src := range []string{`s | indent(200)`, `s | prefix(l)`, `s | replace("a", l)`, `s | split("a") | join(l)`} {

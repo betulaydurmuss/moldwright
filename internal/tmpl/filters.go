@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/betulaydurmuss/moldwright/internal/words"
@@ -110,6 +111,12 @@ var Filters = []Filter{
 		}
 		return a[0] + strings.ReplaceAll(s, "\n", "\n"+a[0]), nil
 	})},
+	{"default", 1, "another value where this one is empty", `"" | default("none")`, "none", func(v any, a []any) (any, error) {
+		if Truth(v) {
+			return v, nil
+		}
+		return a[0], nil
+	}},
 	{"join", 1, "a list as text", `["a", "b"] | join(", ")`, "a, b", join},
 	{"count", 0, "how many items a list or letters a text has", `["a", "b"] | count`, "2", func(v any, _ []any) (any, error) {
 		switch x := v.(type) {
@@ -132,6 +139,7 @@ var Filters = []Filter{
 		}
 		return xs[len(xs)-1], nil
 	})},
+	{"sort", 0, "a list of texts in order", `["b", "a"] | sort | join(" ")`, "a b", onList(sorted)},
 	{"json", 0, "any value as JSON", `["a", "b"] | json`, `["a","b"]`, func(v any, _ []any) (any, error) { return marshal(v) }},
 }
 
@@ -200,4 +208,15 @@ func join(v any, a []any) (any, error) {
 		ts[i] = s
 	}
 	return strings.Join(ts, sep), nil
+}
+
+func sorted(xs []any) (any, error) {
+	for _, x := range xs {
+		if _, ok := x.(string); !ok {
+			return nil, fmt.Errorf("sorts texts, and the list holds %s", Kind(x))
+		}
+	}
+	out := slices.Clone(xs)
+	slices.SortStableFunc(out, func(a, b any) int { return strings.Compare(a.(string), b.(string)) })
+	return out, nil
 }
