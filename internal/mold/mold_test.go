@@ -48,3 +48,11 @@ func TestLoad(t *testing.T) {
 		t.Error("lines")
 	}
 }
+
+// A mold with broken templates can still be looked at.
+func TestLoadKeepsBrokenTemplates(t *testing.T) {
+	m, err := Load(files("files/bad.mold", "a\n{{ if }}", "files/latin.mold", "\xff", "samples/odd.json", "[1]", "files/{{ x.mold", ""))
+	if err != nil || len(m.Broken) != 4 {
+		t.Fatalf("%v %v", err, m)
+	}
+}
