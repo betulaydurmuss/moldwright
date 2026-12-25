@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/betulaydurmuss/moldwright/internal/cast"
 	"github.com/betulaydurmuss/moldwright/internal/mold"
 	"github.com/betulaydurmuss/moldwright/internal/schema"
 	"github.com/betulaydurmuss/moldwright/internal/tmpl"
@@ -54,6 +55,8 @@ func (c *checker) add(code, file string, line int, format string, args ...any) *
 	return &c.out[len(c.out)-1]
 }
 
+var secretName = regexp.MustCompile(`(?i)password|passwd|secret|token|api_?key|private_?key|credential`)
+
 func (c *checker) questions() {
 	for i := range c.m.Questions {
 		q := &c.m.Questions[i]
@@ -65,6 +68,9 @@ func (c *checker) questions() {
 				}
 			}
 			c.uses(mold.DescriptionFile, "question "+q.Name+": ", u)
+		}
+		if secretName.MatchString(q.Name) {
+			c.add("secret-question", mold.DescriptionFile, 0, "%s: its answer would be kept in %s", q.Name, cast.LockFile)
 		}
 	}
 }
