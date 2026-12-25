@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
+	"fmt"
+	"go/format"
 	"go/parser"
 	"go/scanner"
 	"go/token"
@@ -54,4 +56,23 @@ func Syntax(name string, data []byte) (int, error) {
 
 func lineAt(b []byte, offset int) int {
 	return 1 + bytes.Count(b[:min(max(offset, 0), len(b))], []byte("\n"))
+}
+
+// Untidy tells whether gofmt would change a Go file that can be read, and
+// where first.
+func Untidy(name string, data []byte) error {
+	if path.Ext(name) != ".go" {
+		return nil
+	}
+	want, err := format.Source(data)
+	if err != nil || bytes.Equal(want, data) {
+		return nil
+	}
+	a, b := strings.Split(string(data), "\n"), strings.Split(string(want), "\n")
+	for i := range a {
+		if i >= len(b) || a[i] != b[i] {
+			return fmt.Errorf("gofmt would change line %d", i+1)
+		}
+	}
+	return errors.New("gofmt would change its end")
 }

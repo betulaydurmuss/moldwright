@@ -21,3 +21,12 @@ func TestSyntax(t *testing.T) {
 		}
 	}
 }
+
+func TestUntidy(t *testing.T) {
+	if err := Untidy("a.go", []byte("package a\n\nvar  x = 1\n")); err == nil || !strings.Contains(err.Error(), "line 3") {
+		t.Errorf("%v", err)
+	}
+	if Untidy("a.go", []byte("package a\n\nvar x = 1\n")) != nil || Untidy("a.go", []byte("{")) != nil || Untidy("a.c", []byte("  x")) != nil {
+		t.Error("complained")
+	}
+}
