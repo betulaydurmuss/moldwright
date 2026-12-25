@@ -147,7 +147,7 @@ func (r *Result) try(m *mold.Mold, c Case) {
 	for _, f := range p.Files {
 		r.Written[f.Source]++
 		if line, err := Syntax(f.Path, f.Data); err != nil {
-			file, at := f.Source, line
+			file, at := origin(f, line)
 			c.Problems = append(c.Problems, Problem{cast.Problem{Kind: BadSyntax, File: file, Line: at, Message: err.Error()}, f.Path})
 		} else if err := Untidy(f.Path, f.Data); err != nil {
 			c.Problems = append(c.Problems, Problem{cast.Problem{Kind: NotTidy, File: f.Source, Message: err.Error()}, f.Path})
@@ -167,4 +167,25 @@ func (r *Result) add(c Case) {
 		r.Failed++
 	}
 	r.Cases = append(r.Cases, c)
+}
+
+// origin finds the line of the mold a line of the output came from.
+func origin(f cast.File, line int) (string, int) {
+	at := 1
+	for _, p := range f.Pieces {
+		n := 0
+		for i := range len(p.Text) {
+			if at == line {
+				if len(p.From) > 0 { // a value stands on the line of its tag
+					n = 0
+				}
+				return p.File, p.Line + n
+			}
+			if p.Text[i] == '\n' {
+				at++
+				n++
+			}
+		}
+	}
+	return f.Source, 0
 }

@@ -33,7 +33,7 @@ func TestRunFindsAPair(t *testing.T) {
 		if both := c.Answers["a"] == true && c.Answers["b"] == true; c.OK == both {
 			t.Errorf("%s: %+v", c.Name, c)
 		}
-		if !c.OK && (c.Problems[0].Kind != BadSyntax || c.Problems[0].Path != "x.json") {
+		if !c.OK && (c.Problems[0].Kind != BadSyntax || c.Problems[0].Path != "x.json" || c.Problems[0].Line != 8) {
 			t.Errorf("problem: %+v", c.Problems[0])
 		}
 	}
