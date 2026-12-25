@@ -2,6 +2,7 @@ package tmpl
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -39,5 +40,25 @@ func TestElseNamesItsConditions(t *testing.T) {
 	ps, err := Render(tm, NewEnv(answers), nil)
 	if err != nil || len(ps) != 1 || !slices.Equal(ps[0].Why, []string{"port", "none"}) {
 		t.Fatalf("%+v %v", ps, err)
+	}
+}
+
+func TestRenderingEnds(t *testing.T) {
+	many := make([]any, 1000)
+	for i := range many {
+		many[i] = strings.Repeat("x", 100)
+	}
+	env := NewEnv(map[string]any{"m": many})
+	for _, src := range []string{
+		"{{ for a in m }}{{ for b in m }}{{ for c in m }}{{ end }}{{ end }}{{ end }}",
+		"{{ for a in m }}{{ for b in m }}{{ b }}{{ end }}{{ end }}",
+	} {
+		tm, err := Parse("f", src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Render(tm, env, nil); err == nil {
+			t.Errorf("%s ran to its end", src)
+		}
 	}
 }
