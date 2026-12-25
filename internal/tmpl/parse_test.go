@@ -37,6 +37,8 @@ func TestTemplates(t *testing.T) {
 		"{{ for s in services }}\n{{ loop.index }}/{{ loop.count }} {{ s.name.upper }}\n{{ end }}\n": "1/2 API\n2/2 JOBS\n",
 		"{{ for h in none }}x{{ else }}nobody{{ end }}":                                              "nobody",
 		`{{ "{{ x }}" }}`:                       "{{ x }}",
+		"k:\n  {{ include \"note\" }}\nz":       "k:\n  one\n\n  Order Desk\nz",
+		`[{{ include "note" }}]`:                "[one\n\nOrder Desk\n]",
 		"{{ if docker }}\r\nx\r\n{{ end }}\r\n": "x\r\n",
 		"{{ if docker }}  {{ end }}\n":          "  \n",
 	} {
@@ -58,6 +60,9 @@ func TestTemplateErrors(t *testing.T) {
 		"{{ if }}{{ end }}":                                  "needs an expression",
 		"{{ for x }}{{ end }}":                               "item in items",
 		"{{ for h in hosts }}{{ else if docker }}{{ end }}":  "stands alone",
+		"{{ include note }}":                                 "in quotes",
+		"x\n{{ include \"gone\" }}":                          `t:2: there is no part "gone"`,
+		"{{ include \"self\" }}":                             "without end",
 		"x\n{{ hosts }}":                                     "t:2: a list cannot be printed",
 		"{{ services | first }}":                             "a record cannot",
 		"{{ for x in port }}{{ end }}":                       "only repeat over a list",

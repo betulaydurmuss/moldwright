@@ -222,6 +222,8 @@ func (r *reader) body() ([]node, error) {
 			var x Expr
 			x, err = r.expr(t, t.rest)
 			n = printNode{t.line, x}
+		case "include":
+			n, err = r.include(t)
 		case "if":
 			n, err = r.branch(t)
 		case "for":
@@ -233,6 +235,19 @@ func (r *reader) body() ([]node, error) {
 		out = append(out, n)
 	}
 	return out, nil
+}
+
+func (r *reader) include(t tag) (node, error) {
+	x, err := r.expr(t, t.rest)
+	if err != nil {
+		return nil, err
+	}
+	l, _ := x.(lit)
+	s, ok := l.v.(string)
+	if !ok {
+		return nil, r.fail(t.line, `include wants the name of a part in quotes, such as {{ include "license" }}`)
+	}
+	return includeNode{t.line, s, t.indent, t.alone}, nil
 }
 
 func (r *reader) branch(t tag) (node, error) {

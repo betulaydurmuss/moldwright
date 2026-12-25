@@ -257,6 +257,11 @@ func (r *run) nodes(file string, ns []node, env *Env, why []string, deep int) er
 			if err == nil {
 				err = r.loop(file, n, env, why, deep)
 			}
+		case includeNode:
+			line = n.line
+			if err == nil {
+				err = r.include(n, env, why, deep)
+			}
 		}
 		if err != nil {
 			var at *Error
@@ -311,6 +316,38 @@ func (r *run) loop(file string, n forNode, env *Env, why []string, deep int) err
 		if err := r.nodes(file, n.body, inner, why, deep); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// include renders a part in place. When the tag has its line to itself,
+// every line of the part gets the indent of the tag.
+func (r *run) include(n includeNode, env *Env, why []string, deep int) error {
+	t := r.parts[n.part]
+	if t == nil {
+		return fmt.Errorf("there is no part %q", n.part)
+	}
+	if deep >= maxIncludes {
+		return fmt.Errorf("parts include each other without end, at %q", n.part)
+	}
+	from := len(r.out)
+	if err := r.nodes(t.File, t.body, env, why, deep+1); err != nil {
+		return err
+	}
+	if !n.alone || from == len(r.out) {
+		return nil
+	}
+	start := true
+	for i := from; i < len(r.out); i++ {
+		before := len(r.out[i].Text)
+		r.out[i].Text, start = indentLines(r.out[i].Text, n.indent, start)
+		if r.size += len(r.out[i].Text) - before; r.size > maxOutput {
+			return errors.New("the output is larger than 4 MiB")
+		}
+	}
+	if !start {
+		last := r.out[len(r.out)-1]
+		return r.emit(Piece{Text: "\n", File: last.File, Line: last.Line, Why: why})
 	}
 	return nil
 }
