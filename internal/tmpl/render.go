@@ -1,0 +1,197 @@
+package tmpl
+
+import (
+	"fmt"
+	"slices"
+)
+
+// Piece is a run of output with its origin.
+type Piece struct {
+	Text string `json:"text"`
+	// File and Line name the place in the mold.
+	File string `json:"file"`
+	Line int    `json:"line"`
+	// From lists the answers whose value this is; empty for fixed text.
+	From []string `json:"from,omitempty"`
+	// Why lists the answers that decided that it is here.
+	Why []string `json:"why,omitempty"`
+}
+
+// Limits of one rendering.
+const (
+	maxOutput   = 4 << 20
+	maxSteps    = 1 << 20
+	maxIncludes = 16
+)
+
+type binding struct {
+	v    any
+	from []string
+}
+
+// Env holds the values a template can name.
+type Env struct {
+	vars map[string]binding
+	used map[string]bool
+}
+
+// NewEnv makes an environment of answers, each its own origin.
+func NewEnv(values map[string]any) *Env {
+	e := &Env{vars: map[string]binding{}}
+	for k, v := range values {
+		e.vars[k] = binding{v, []string{k}}
+	}
+	return e
+}
+
+// With returns a copy with one more name, whose value came from others.
+func (e *Env) With(name string, v any, from []string) *Env {
+	c := &Env{vars: make(map[string]binding, len(e.vars)+1)}
+	for k, b := range e.vars {
+		c.vars[k] = b
+	}
+	c.vars[name] = binding{v, from}
+	return c
+}
+
+// Eval works an expression out and lists the answers it looked at.
+func (e *Env) Eval(x Expr) (any, []string, error) {
+	e.used = map[string]bool{}
+	v, err := e.eval(x)
+	var from []string
+	for k := range e.used {
+		from = append(from, k)
+	}
+	slices.Sort(from)
+	return v, from, err
+}
+
+func (e *Env) eval(x Expr) (any, error) {
+	switch x := x.(type) {
+	case lit:
+		return x.v, nil
+	case name:
+		b, ok := e.vars[x.s]
+		if !ok {
+			return nil, fmt.Errorf("there is no %q", x.s)
+		}
+		for _, f := range b.from {
+			e.used[f] = true
+		}
+		return b.v, nil
+	case list:
+		out := make([]any, len(x.xs))
+		for i, y := range x.xs {
+			v, err := e.eval(y)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = v
+		}
+		return out, nil
+	case member:
+		return e.member(x)
+	case call:
+		v, err := e.eval(x.x)
+		if err != nil {
+			return nil, err
+		}
+		args := make([]any, len(x.args))
+		for i, a := range x.args {
+			if args[i], err = e.eval(a); err != nil {
+				return nil, err
+			}
+		}
+		return apply(x.f, v, args)
+	case unary:
+		v, err := e.eval(x.x)
+		return !Truth(v), err
+	case binary:
+		return e.binary(x)
+	}
+	return nil, fmt.Errorf("cannot work out %T", x)
+}
+
+func apply(filter string, v any, args []any) (any, error) {
+	out, err := filterByName[filter].fn(v, args)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", filter, err)
+	}
+	return out, nil
+}
+
+// member reads a field of a record; on any other value the name is that
+// of a filter, so that file names can say {{project.kebab}}.
+func (e *Env) member(x member) (any, error) {
+	v, err := e.eval(x.x)
+	if err != nil {
+		return nil, err
+	}
+	if rec, ok := v.(map[string]any); ok {
+		if f, ok := rec[x.s]; ok {
+			return f, nil
+		}
+		return nil, fmt.Errorf("the record has no %q", x.s)
+	}
+	if err := knownFilter(x.s, 0); err != nil {
+		return nil, err
+	}
+	return apply(x.s, v, nil)
+}
+
+func (e *Env) binary(x binary) (any, error) {
+	l, err := e.eval(x.l)
+	if err != nil {
+		return nil, err
+	}
+	if x.op == "and" && !Truth(l) || x.op == "or" && Truth(l) {
+		return Truth(l), nil
+	}
+	r, err := e.eval(x.r)
+	if err != nil {
+		return nil, err
+	}
+	switch x.op {
+	case "and", "or":
+		return Truth(r), nil
+	case "==":
+		return Equal(l, r)
+	case "!=":
+		same, err := Equal(l, r)
+		return !same, err
+	case "in":
+		return contains(l, r)
+	case "+":
+		return add(l, r)
+	case "-":
+		a, ok := l.(float64)
+		b, ok2 := r.(float64)
+		if !ok || !ok2 {
+			return nil, fmt.Errorf("cannot take %s from %s", Kind(r), Kind(l))
+		}
+		return a - b, nil
+	}
+	n, err := order(l, r)
+	if err != nil {
+		return nil, err
+	}
+	switch x.op {
+	case "<":
+		return n < 0, nil
+	case "<=":
+		return n <= 0, nil
+	case ">":
+		return n > 0, nil
+	}
+	return n >= 0, nil
+}
+
+func merge(a, b []string) []string {
+	out := a
+	for _, x := range b {
+		if !slices.Contains(out, x) {
+			out = append(slices.Clip(out), x)
+		}
+	}
+	return out
+}
