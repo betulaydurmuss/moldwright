@@ -17,6 +17,8 @@ import (
 
 func init() {
 	register(command{"cast", "make a project from a mold", castCmd})
+	register(command{"status", "tell which files of a project were edited since", statusCmd})
+	register(command{"update", "bring a project up to a newer mold", updateCmd})
 }
 
 func answerFlags(fs *flags) (*string, setFlag) {
@@ -133,4 +135,53 @@ func choices(q *schema.Question, s schema.State) string {
 	}
 	t, _ := tmpl.Text(s.Value)
 	return hint + " [" + t + "]"
+}
+
+func statusCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("status", stderr, "<project>")
+	format := formatFlag(fs)
+	if err := parse(fs, args, 1); err != nil {
+		return err
+	}
+	l, cs, err := cast.Status(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	return report.Changes(stdout, *format, "cast from "+l.Mold+" "+l.Version, cs, cs, cast.Untouched)
+}
+
+func updateCmd(args []string, stdout, stderr io.Writer) error {
+	fs := newFlags("update", stderr, "<mold> <project>")
+	file, set := answerFlags(fs)
+	dry := fs.Bool("dry-run", false, "only show what would happen")
+	format := formatFlag(fs)
+	if err := parse(fs, args, 2); err != nil {
+		return err
+	}
+	m, err := openMold(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	answers, err := answersFrom(*file, set, os.Stdin)
+	if err != nil {
+		return err
+	}
+	plan, err := cast.PlanUpdate(fs.Arg(1), m, answers)
+	if err != nil {
+		return err
+	}
+	title := fmt.Sprintf("%s %s to %s", plan.Mold, plan.From, plan.To)
+	if err := report.Changes(stdout, *format, title, plan, plan.Changes, cast.Same); err != nil {
+		return err
+	}
+	if len(plan.Dropped) > 0 {
+		fmt.Fprintf(stderr, "no longer asked for: %s\n", strings.Join(plan.Dropped, ", "))
+	}
+	if *dry {
+		return nil
+	}
+	if n := plan.Count(cast.Conflict); n > 0 {
+		fmt.Fprintf(stderr, "%d files were changed here and in the mold; the mold's version is beside them, ending in %s\n", n, cast.NewSuffix)
+	}
+	return plan.Apply(fs.Arg(1))
 }
