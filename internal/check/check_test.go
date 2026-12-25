@@ -57,6 +57,7 @@ func TestFindings(t *testing.T) {
 		{"unknown-option", project + license, "", []string{"files/a.mold", `{{ if license == "bsd" }}{{ end }}`}, "files/a.mold:1"},
 		{"unused-question", project + docker, "", nil, "mold.json:0"},
 		{"unused-part", project, "", []string{"parts/x", "y"}, "parts/x:0"},
+		{"idle-rule", project, `{"match": "gone/**", "executable": true}`, nil, "mold.json:0"},
 	} {
 		fs := look(t, x.questions, x.rules, x.files...)
 		if len(fs) != 1 || fs[0].Code != x.code {

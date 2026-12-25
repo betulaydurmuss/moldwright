@@ -112,6 +112,9 @@ func (c *checker) templates() {
 		if v, x := r.Loop(); v != "" {
 			c.uses(mold.DescriptionFile, where, tmpl.UsesOf(x, nil))
 		}
+		if !slices.ContainsFunc(c.m.Files, func(f *mold.File) bool { return slices.Contains(f.Rules, r) }) {
+			c.add("idle-rule", mold.DescriptionFile, 0, "nothing below files/ matches %q", r.Match)
+		}
 	}
 	// What a part may name depends on who includes it, so loop variables of
 	// any file are let through there.
