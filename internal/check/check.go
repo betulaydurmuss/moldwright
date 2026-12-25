@@ -72,6 +72,12 @@ func (c *checker) questions() {
 		if secretName.MatchString(q.Name) {
 			c.add("secret-question", mold.DescriptionFile, 0, "%s: its answer would be kept in %s", q.Name, cast.LockFile)
 		}
+		if q.Title == "" && q.Help == "" && q.Computed == "" {
+			c.add("no-help", mold.DescriptionFile, 0, "%s has neither", q.Name)
+		}
+	}
+	if len(c.m.Samples) == 0 {
+		c.add("no-samples", mold.SamplesDir, 0, "there is no sample")
 	}
 }
 

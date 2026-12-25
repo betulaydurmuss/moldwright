@@ -62,6 +62,8 @@ func TestFindings(t *testing.T) {
 		{"unrendered-tag", project, "", []string{"files/a", "x\n${{ project }}\n{{ project }}"}, "files/a:3"},
 		{"secret-question", project + `, {"name": "db_password", "type": "text", "title": "P"}`, "", []string{"files/a.mold", "{{ db_password }}"}, "mold.json:0"},
 		{"plain-script", project, "", []string{"files/run.sh", "#!/bin/sh\n"}, "files/run.sh:0"},
+		{"no-samples", project, "", []string{"samples/first.json", "-"}, "samples:0"},
+		{"no-help", project + `, {"name": "docker", "type": "bool"}`, "", []string{"files/a.mold", "{{ docker }}"}, "mold.json:0"},
 	} {
 		fs := look(t, x.questions, x.rules, x.files...)
 		if len(fs) != 1 || fs[0].Code != x.code {
