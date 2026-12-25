@@ -56,3 +56,23 @@ func TestLoadKeepsBrokenTemplates(t *testing.T) {
 		t.Fatalf("%v %v", err, m)
 	}
 }
+
+func TestLoadRefuses(t *testing.T) {
+	for name, x := range map[string]struct {
+		fs   fstest.MapFS
+		want string
+	}{
+		"no mold.json": {fstest.MapFS{"a": {}}, "no mold.json"},
+		"bad json":     {fstest.MapFS{"mold.json": {Data: []byte("{")}}, "mold.json:"},
+		"a large file": {files("files/big", strings.Repeat("x", maxFile+1)), "larger than 8 MiB"},
+	} {
+		if _, err := Load(x.fs); err == nil || !strings.Contains(err.Error(), x.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	link := files()
+	link["files/key"] = &fstest.MapFile{Mode: 0o777 | 1<<27, Data: []byte("a.txt.mold")} // a symbolic link
+	if _, err := Load(link); err == nil || !strings.Contains(err.Error(), "is a link") {
+		t.Errorf("link: %v", err)
+	}
+}

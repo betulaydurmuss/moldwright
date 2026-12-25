@@ -216,6 +216,9 @@ func (l *loader) each(dir string, f func(name string, b []byte)) error {
 			}
 			return nil
 		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("%s is a link or a device; a mold holds plain files only", p)
+		}
 		if d.Name() == ".DS_Store" || d.Name() == "Thumbs.db" {
 			return nil
 		}
