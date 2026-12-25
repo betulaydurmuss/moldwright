@@ -1,9 +1,11 @@
 package cast
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +47,29 @@ func TestWrite(t *testing.T) {
 	}
 	if _, there := l.Answers["docker"]; there {
 		t.Error("the lock holds an answer nobody gave")
+	}
+	if err := Write(dir, p, NewLock(m, p), false); !errors.Is(err, ErrExists) || !strings.Contains(err.Error(), "update") {
+		t.Errorf("twice: %v", err)
+	}
+}
+
+func TestWriteDoesNotOverwrite(t *testing.T) {
+	m := shop(t, "1.0.0")
+	p := Build(m, answers())
+	dir := t.TempDir()
+	write(t, dir, "README", "mine")
+	write(t, dir, "run.sh", "echo\n") // the same text is not in the way
+	if err := Write(dir, p, NewLock(m, p), false); !errors.Is(err, ErrExists) || !strings.HasSuffix(err.Error(), ": README") {
+		t.Fatalf("%v", err)
+	}
+	if read(t, dir, "README") != "mine" || !strings.HasPrefix(read(t, dir, "pixel.png"), "(") {
+		t.Error("something was written")
+	}
+	if err := Write(dir, p, NewLock(m, p), true); err != nil || read(t, dir, "README") != "# Order Desk\n" {
+		t.Errorf("force: %v", err)
+	}
+	bad := Build(m, nil)
+	if err := Write(dir, bad, NewLock(m, bad), true); err == nil {
+		t.Error("wrote a project with problems")
 	}
 }

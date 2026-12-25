@@ -1,11 +1,17 @@
 package cast
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
+	"strings"
 )
+
+// ErrExists says that files would have been overwritten.
+var ErrExists = errors.New("files are in the way")
 
 // Write puts a project into a folder, which is made if it is not there,
 // and leaves a lock file beside it. Nothing is written when a file that
@@ -19,6 +25,20 @@ func Write(dir string, p *Project, lock *Lock, force bool) error {
 		return err
 	}
 	defer root.Close()
+	if !force {
+		if _, err := root.Lstat(LockFile); err == nil {
+			return fmt.Errorf("%w: %s was cast before; use moldwright update", ErrExists, dir)
+		}
+		var taken []string
+		for _, f := range p.Files {
+			if b, err := root.ReadFile(f.Path); !errors.Is(err, fs.ErrNotExist) && (err != nil || !bytes.Equal(b, f.Data)) {
+				taken = append(taken, f.Path)
+			}
+		}
+		if len(taken) > 0 {
+			return fmt.Errorf("%w: %s", ErrExists, strings.Join(taken, ", "))
+		}
+	}
 	for _, f := range p.Files {
 		if err := put(root, f.Path, f.Data, f.Executable); err != nil {
 			return err
