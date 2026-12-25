@@ -215,7 +215,7 @@ func (q *Question) prepare(nested bool) error {
 	if q.Min != nil && q.Max != nil && *q.Min > *q.Max {
 		return errors.New("min is larger than max")
 	}
-	return nil
+	return q.compile()
 }
 
 func (q *Question) checkOptions() error {
@@ -228,6 +228,36 @@ func (q *Question) checkOptions() error {
 			return fmt.Errorf("option %q is empty or there twice", o.Value)
 		}
 		seen[o.Value] = true
+	}
+	return nil
+}
+
+func (q *Question) compile() (err error) {
+	if q.Pattern != "" {
+		if q.Type != Text && q.Type != List {
+			return errors.New("a pattern is for text and lists")
+		}
+		if q.pattern, err = regexp.Compile(`^(?:` + q.Pattern + `)$`); err != nil {
+			return fmt.Errorf("pattern: %w", err)
+		}
+	}
+	if q.When != "" {
+		if q.when, err = tmpl.ParseExpr(q.When); err != nil {
+			return fmt.Errorf("when: %w", err)
+		}
+	}
+	if q.Computed != "" {
+		if q.Type != Text {
+			return errors.New("only text can be computed")
+		}
+		if q.computed, err = tmpl.Parse("computed", q.Computed); err != nil {
+			return err
+		}
+	}
+	if s, ok := q.Default.(string); ok && q.Type == Text && strings.Contains(s, "{{") {
+		if q.preset, err = tmpl.Parse("default", s); err != nil {
+			return err
+		}
 	}
 	return nil
 }
