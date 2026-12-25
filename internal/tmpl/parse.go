@@ -138,6 +138,19 @@ func scan(file, src string) ([]tag, error) {
 		t.line = line + strings.Count(src[start:open], "\n")
 		line += strings.Count(src[start:stop], "\n")
 		from, i = stop, stop
+		if t.word == "raw" {
+			at := strings.Index(src[stop:], "{{ end }}")
+			if at < 0 {
+				return nil, &Error{file, t.line, "{{ raw }} is never closed; it ends at {{ end }}, written exactly so"}
+			}
+			open = stop + at
+			var after int
+			start, after, _, _ = wholeLine(src, from, open, open+len("{{ end }}"))
+			text(start)
+			line += strings.Count(src[start:after], "\n")
+			from, i = after, after
+			continue
+		}
 		if t.word != "#" {
 			out = append(out, t)
 		}
