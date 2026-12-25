@@ -1,0 +1,20 @@
+{
+  "name": "static-site",
+  "version": "1.0.2",
+  "title": "Static site",
+  "about": "Plain pages with one stylesheet, a site map and no build step.",
+  "questions": [
+    {"name": "title", "type": "text", "title": "Site title", "required": true, "max": 60},
+    {"name": "tagline", "type": "text", "title": "Tagline", "default": "Notes and pictures"},
+    {"name": "address", "type": "text", "title": "Address", "help": "Without a slash at the end.", "default": "https://{{ title | slug }}.example", "pattern": "https?://[a-z0-9.-]+", "hint": "https:// and a host name"},
+    {"name": "language", "type": "choice", "title": "Language", "options": [{"value": "en", "title": "English"}, {"value": "tr", "title": "Turkish"}, {"value": "de", "title": "German"}], "default": "en"},
+    {"name": "pages", "type": "list", "title": "Pages besides the first", "default": ["About", "Contact"], "max": 20},
+    {"name": "look", "type": "choice", "title": "Look", "options": [{"value": "paper", "title": "Paper"}, {"value": "night", "title": "Night"}], "default": "paper"},
+    {"name": "robots", "type": "bool", "title": "Let search engines in", "default": true}
+  ],
+  "files": [
+    {"match": "page.html", "each": "p in pages", "as": "{{ p | slug }}.html"},
+    {"match": "sitemap.xml", "when": "robots"}
+  ],
+  "next": "Open index.html in a browser.\n"
+}

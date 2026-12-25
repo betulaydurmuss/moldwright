@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  {{ include "head" }}
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ tagline }}">
+</head>
+<body>
+  {{ include "menu" }}
+  <main>
+    <h1>{{ title }}</h1>
+    <p>{{ tagline }}</p>
+  </main>
+</body>
+</html>

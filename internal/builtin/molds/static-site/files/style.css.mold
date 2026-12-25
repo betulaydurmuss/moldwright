@@ -1,0 +1,15 @@
+:root {
+  {{ if look == "night" }}
+  --page: #14161a;
+  --ink: #e8e6e1;
+  --link: #9cc4ff;
+  {{ else }}
+  --page: #fbf9f4;
+  --ink: #23211d;
+  --link: #1d4f8f;
+  {{ end }}
+}
+
+body { margin: 0 auto; max-width: 42rem; padding: 2rem 1rem; background: var(--page); color: var(--ink); font: 1.05rem/1.6 Georgia, serif; }
+a { color: var(--link); }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 3rem; }

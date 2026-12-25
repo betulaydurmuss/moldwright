@@ -1,0 +1,6 @@
+<nav>
+  <a href="index.html">{{ title }}</a>
+  {{ for p in pages }}
+  <a href="{{ p | slug }}.html">{{ p }}</a>
+  {{ end }}
+</nav>

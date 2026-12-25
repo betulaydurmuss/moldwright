@@ -1,0 +1,7 @@
+User-agent: *
+{{ if robots }}
+Allow: /
+Sitemap: {{ address }}/sitemap.xml
+{{ else }}
+Disallow: /
+{{ end }}

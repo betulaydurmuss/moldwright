@@ -1,0 +1,6 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{ if not robots }}
+<meta name="robots" content="noindex">
+{{ end }}
+<link rel="stylesheet" href="style.css">
