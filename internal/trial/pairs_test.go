@@ -2,6 +2,8 @@ package trial
 
 import (
 	"testing"
+
+	"github.com/betulaydurmuss/moldwright/internal/schema"
 )
 
 func TestPairwiseCoversEveryPair(t *testing.T) {
@@ -36,5 +38,18 @@ func TestPairwiseCoversEveryPair(t *testing.T) {
 	}
 	if rows, cut := pairwise([]int{9, 9}, 5); !cut || len(rows) != 5 {
 		t.Errorf("limit: %d %v", len(rows), cut)
+	}
+}
+
+func TestDimensions(t *testing.T) {
+	d, err := schema.Parse([]byte(`{"name": "m", "version": "1.0.0", "questions": [{"name": "t", "type": "text"}, {"name": "b", "type": "bool"},
+	 {"name": "c", "type": "choice", "options": ["x", "y", "z"]}, {"name": "one", "type": "choice", "options": ["x"]},
+	 {"name": "cs", "type": "choices", "options": ["x", "y"]}, {"name": "l", "type": "list"}, {"name": "r", "type": "list", "default": ["a"]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dims, cut := dimensions(d, map[string]any{"l": []any{"q"}})
+	if cut || len(dims) != 5 || dims[2].Question != "cs" || len(dims[2].Values) != 4 || dims[3].Values[1].Label != "empty" {
+		t.Fatalf("%+v", dims)
 	}
 }

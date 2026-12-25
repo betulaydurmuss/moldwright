@@ -4,7 +4,9 @@
 // than two answers to show.
 package trial
 
-import ()
+import (
+	"github.com/betulaydurmuss/moldwright/internal/schema"
+)
 
 // Value is one of the answers a question is tried with.
 type Value struct {
@@ -23,6 +25,63 @@ const (
 	maxValues = 90
 	maxCases  = 250
 )
+
+// dimensions finds the questions with a known set of answers, and lists
+// that can be full or empty. base holds answers that work.
+func dimensions(d *schema.Description, base map[string]any) (dims []Dimension, cut bool) {
+	total := 0
+	for i := range d.Questions {
+		q := &d.Questions[i]
+		var vs []Value
+		switch {
+		case q.Computed != "":
+		case q.Type == schema.Bool:
+			vs = []Value{{"yes", true}, {"no", false}}
+		case q.Type == schema.Choice:
+			for _, o := range q.Options {
+				vs = append(vs, Value{o.Value, o.Value})
+			}
+		case q.Type == schema.Choices:
+			vs = choices(q)
+		case q.Type == schema.List || q.Type == schema.Records:
+			full := base[q.Name]
+			if full == nil {
+				full = q.Default
+			}
+			if xs, ok := full.([]any); ok && len(xs) > 0 && !q.Required {
+				vs = []Value{{"filled", full}, {"empty", []any{}}}
+			}
+		}
+		if len(vs) < 2 {
+			continue
+		}
+		if total+len(vs) > maxValues {
+			cut = true
+			continue
+		}
+		total += len(vs)
+		dims = append(dims, Dimension{q.Name, vs})
+	}
+	return dims, cut
+}
+
+// choices tries all options, none, and each alone.
+func choices(q *schema.Question) []Value {
+	all := []any{}
+	var each []Value
+	for _, o := range q.Options {
+		all = append(all, o.Value)
+		each = append(each, Value{"only " + o.Value, []any{o.Value}})
+	}
+	vs := []Value{{"all", all}}
+	if !q.Required {
+		vs = append(vs, Value{"none", []any{}})
+	}
+	if len(each) > 1 {
+		vs = append(vs, each...)
+	}
+	return vs
+}
 
 type pair struct{ a, av, b, bv int }
 
