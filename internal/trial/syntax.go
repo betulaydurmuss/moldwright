@@ -3,10 +3,12 @@ package trial
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"io"
 	"path"
 	"strings"
 )
@@ -30,6 +32,22 @@ func Syntax(name string, data []byte) (int, error) {
 			return lineAt(data, int(at.Offset)), err
 		}
 		return 0, err
+	case ".xml", ".svg":
+		d := xml.NewDecoder(bytes.NewReader(data))
+		for {
+			if _, err := d.Token(); errors.Is(err, io.EOF) {
+				return 0, nil
+			} else if err != nil {
+				return lineAt(data, int(d.InputOffset())), errors.New(strings.TrimPrefix(err.Error(), "XML syntax error on "))
+			}
+		}
+	case ".yml", ".yaml":
+		for i, line := range bytes.Split(data, []byte("\n")) {
+			indent := line[:len(line)-len(bytes.TrimLeft(line, " \t"))]
+			if bytes.IndexByte(indent, '\t') >= 0 && len(indent) < len(line) {
+				return i + 1, errors.New("YAML does not allow tabs as indent")
+			}
+		}
 	}
 	return 0, nil
 }

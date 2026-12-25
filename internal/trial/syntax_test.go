@@ -12,6 +12,7 @@ func TestSyntax(t *testing.T) {
 		want       string
 	}{
 		{"a.go", "package a\n", 0, ""}, {"a.go", "package a\nfunc {\n", 2, "expected"}, {"a.json", `{"a": 1}`, 0, ""}, {"a.json", "{\n\"a\": 1,\n}", 3, "invalid character"},
+		{"a.svg", "<svg><g/></svg>", 0, ""}, {"a.xml", "<a>\n<b></a>", 2, "element"}, {"a.yml", "a:\n  - b\n\n", 0, ""}, {"a.yaml", "a:\n\t- b\n", 2, "tabs"},
 		{"notes.txt", "{{{", 0, ""},
 	} {
 		line, err := Syntax(x.name, []byte(x.data))
