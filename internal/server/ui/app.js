@@ -3,9 +3,15 @@
 import { el, show } from "./dom.js";
 import { get, listen } from "./api.js";
 import { castPage } from "./cast.js";
+import { sourcePage } from "./source.js";
+import { trialsPage } from "./trials.js";
+import { comparePage } from "./compare.js";
 
 const PAGES = [
   ["cast", "Cast", castPage],
+  ["source", "Source", sourcePage],
+  ["trials", "Trials", trialsPage],
+  ["compare", "Compare", comparePage],
 ];
 
 const page = document.getElementById("page"), nav = document.getElementById("nav"), pick = document.getElementById("mold"), notice = document.getElementById("notice");
