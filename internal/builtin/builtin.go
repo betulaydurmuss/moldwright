@@ -12,12 +12,16 @@ import (
 //go:embed all:molds
 var files embed.FS
 
+// Draft is the mold with mistakes in it, kept out of the list of molds to
+// use.
+const Draft = "first-draft"
+
 // Names lists the molds in the order they are shown.
 var Names = []string{"go-service", "static-site"}
 
 // FS returns the files of a mold, nil if there is none of that name.
 func FS(name string) fs.FS {
-	if !slices.Contains(Names, name) {
+	if name != Draft && !slices.Contains(Names, name) {
 		return nil
 	}
 	sub, err := fs.Sub(files, "molds/"+name)

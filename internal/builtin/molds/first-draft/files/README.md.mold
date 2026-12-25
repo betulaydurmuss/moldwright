@@ -1,0 +1,10 @@
+# {{ package }}
+
+{{ summary }}. The first keyword is {{ keywords | first }}.
+
+{{ if types and scripts }}
+Published by {{ auhtor }}.
+{{ end }}
+{{ if runner == "browser" }}
+The tests run at {{ page }}.
+{{ end }}

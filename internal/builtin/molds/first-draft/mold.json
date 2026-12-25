@@ -1,0 +1,25 @@
+{
+  "name": "first-draft",
+  "version": "0.1.0",
+  "title": "First draft",
+  "about": "A mold with the mistakes most molds start with. Open Findings and Trials to see them.",
+  "questions": [
+    {"name": "package", "type": "text", "title": "Package", "required": true},
+    {"name": "summary", "type": "text", "title": "Summary", "default": "{{ package | title }}, a small package"},
+    {"name": "runner", "type": "choice", "title": "Test runner", "options": ["node", "browser"], "default": "node"},
+    {"name": "page", "type": "text", "title": "Test page", "default": "https://{{ author | slug }}.example", "when": "runner == \"browser\""},
+    {"name": "author", "type": "text", "title": "Author", "default": "Sam Example"},
+    {"name": "types", "type": "bool", "title": "Type definitions", "default": true},
+    {"name": "scripts", "type": "bool", "title": "Scripts", "default": true},
+    {"name": "keywords", "type": "list", "title": "Keywords", "default": ["example"]},
+    {"name": "registry_token", "type": "text", "title": "Registry token"},
+    {"name": "colour", "type": "choice", "options": ["red", "green"], "default": "red"}
+  ],
+  "files": [
+    {"match": "types.d.ts", "when": "types"},
+    {"match": "readme.md", "when": "not types and not scripts"},
+    {"match": "test/browser.js", "when": "runner == \"browsers\""},
+    {"match": "bin/*.sh", "executable": true}
+  ],
+  "next": "npm test"
+}

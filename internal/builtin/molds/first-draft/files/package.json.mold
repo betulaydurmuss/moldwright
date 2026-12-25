@@ -1,0 +1,14 @@
+{
+  "name": "{{ package | kebab }}",
+  "version": "0.1.0",
+  "description": {{ summary | quote }},
+  "keywords": {{ keywords | json }},
+  {{ if scripts }}
+  "scripts": {
+    "test": "node --test"
+  }{{ if types }},{{ end }}
+  {{ end }}
+  {{ if types }}
+  "types": "types.d.ts"
+  {{ end }}
+}

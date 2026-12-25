@@ -3,6 +3,7 @@ package builtin
 import (
 	"os"
 	"os/exec"
+	"slices"
 	"testing"
 
 	"github.com/betulaydurmuss/moldwright/internal/cast"
@@ -27,6 +28,31 @@ func TestMoldsAreClean(t *testing.T) {
 	}
 	if m, err := Open("nothing"); m != nil || err != nil {
 		t.Error("opened a mold that is not there")
+	}
+}
+
+func TestDraftShowsMistakes(t *testing.T) {
+	m, err := Open(Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := trial.Run(m)
+	var got []string
+	for _, f := range check.Run(m, tr) {
+		if !slices.Contains(got, f.Code) {
+			got = append(got, f.Code)
+		}
+	}
+	for _, want := range []string{
+		"unknown-name", "asked-later", "unknown-option", "name-clash", "render-error", "broken-output", "unused-question", "unused-part",
+		"idle-rule", "unrendered-tag", "secret-question", "plain-script", "no-samples", "no-help",
+	} {
+		if !slices.Contains(got, want) {
+			t.Errorf("no %s in %v", want, got)
+		}
+	}
+	if tr.Failed == 0 {
+		t.Error("no trial failed")
 	}
 }
 
