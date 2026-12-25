@@ -4,6 +4,8 @@ import (
 	"math/rand/v2"
 	"strings"
 	"testing"
+
+	"github.com/betulaydurmuss/moldwright/internal/cast"
 )
 
 func ops(ls []Line) string {
@@ -60,5 +62,23 @@ func TestAround(t *testing.T) {
 	got := Around(Lines(a, strings.Replace(a, "old", "new", 1)), 1)
 	if s := ops(got); s != "~ x-old+new y~" {
 		t.Errorf("%s", s)
+	}
+}
+
+func TestProjects(t *testing.T) {
+	p := func(files ...string) *cast.Project {
+		out := &cast.Project{}
+		for i := 0; i < len(files); i += 2 {
+			out.Files = append(out.Files, cast.File{Path: files[i], Data: []byte(files[i+1]), Binary: files[i] == "bin"})
+		}
+		return out
+	}
+	got := Projects(p("a", "1\n", "bin", "x", "c", "1\n2\n", "gone", "z\n"), p("a", "1\n", "b", "n\n", "bin", "y", "c", "1\n3\n"))
+	var s []string
+	for _, f := range got {
+		s = append(s, f.Path+" "+f.Status)
+	}
+	if strings.Join(s, ", ") != "a same, b added, bin changed, c changed, gone removed" || got[3].Added != 1 || got[3].Gone != 1 || got[2].Lines != nil {
+		t.Errorf("%+v", got)
 	}
 }
