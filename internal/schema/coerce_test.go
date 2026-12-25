@@ -21,6 +21,7 @@ func TestCoerce(t *testing.T) {
 	}{
 		{"t", "abc", "abc"}, {"t", "", ""}, {"m", "a\n\tb", "a\n\tb"}, {"n", "3", 3.0}, {"n", 4.0, 4.0}, {"b", "Yes", true}, {"b", "off", false}, {"b", true, true},
 		{"c", "y", "y"}, {"cs", "y, x", []any{"x", "y"}}, {"cs", []any{}, []any{}}, {"l", "a,b", []any{"a", "b"}},
+		{"r", `[{"id": "a"}]`, []any{map[string]any{"id": "a", "port": 80.0, "on": false}}},
 	} {
 		got, err := d.Question(x.q).Coerce(x.in)
 		if err != nil || !reflect.DeepEqual(got, x.want) {
@@ -41,7 +42,9 @@ func TestCoerceErrors(t *testing.T) {
 		{"m", strings.Repeat("a", 20_001), "longer than"},
 		{"n", "x", "a number"}, {"n", "NaN", "a number"}, {"n", 10.0, "at most 9"}, {"b", "maybe", "yes or no"}, {"c", "z", "one of x, y"},
 		{"cs", "z", `no option "z"`}, {"cs", 1.0, "has to be a list"}, {"l", "a,a", "twice"}, {"l", "a,b,c", "at most 2 items"}, {"l", "A", "does not match"},
-		{"l", []any{1.0}, "list of texts"}} {
+		{"l", []any{1.0}, "list of texts"}, {"r", "x", "has to be JSON"}, {"r", `{}`, "list of records"}, {"r", `[1]`, "record 1 has to be an object"},
+		{"r", `[{}]`, "record 1: id is missing"}, {"r", `[{"id": "a", "prot": 1}]`, `no field "prot"`}, {"r", `[{"id": "a", "port": "x"}]`, "record 1: port has to be a number"},
+	} {
 		if got, err := d.Question(x.q).Coerce(x.in); err == nil || !strings.Contains(err.Error(), x.want) {
 			t.Errorf("%s %.20v: %v %v, want %q", x.q, x.in, got, err, x.want)
 		}

@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -71,6 +72,8 @@ func (q *Question) typed(v any) (any, error) {
 			return nil, fmt.Errorf("has to be one of %s", q.offered())
 		}
 		return s, nil
+	case Records:
+		return q.records(v)
 	}
 	return q.texts(v)
 }
@@ -144,6 +147,57 @@ func (q *Question) texts(v any) (any, error) {
 				out = append(out, o.Value)
 			}
 		}
+	}
+	return out, nil
+}
+
+func (q *Question) records(v any) (any, error) {
+	if s, ok := v.(string); ok {
+		var x any
+		if err := json.Unmarshal([]byte(s), &x); err != nil {
+			return nil, errors.New(`has to be JSON, such as [{"name": "api"}]`)
+		}
+		v = x
+	}
+	in, ok := v.([]any)
+	if !ok {
+		return nil, errors.New("has to be a list of records")
+	}
+	if len(in) > maxItems {
+		return nil, fmt.Errorf("has more than %d records", maxItems)
+	}
+	out := make([]any, 0, len(in))
+	for i, e := range in {
+		rec, ok := e.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("record %d has to be an object", i+1)
+		}
+		got := map[string]any{}
+		for j := range q.Fields {
+			f := &q.Fields[j]
+			raw, there := rec[f.Name]
+			if !there {
+				raw = f.Default
+			}
+			if raw == nil {
+				if f.Required {
+					return nil, fmt.Errorf("record %d: %s is missing", i+1, f.Name)
+				}
+				got[f.Name] = f.zero()
+				continue
+			}
+			x, err := f.Coerce(raw)
+			if err != nil {
+				return nil, fmt.Errorf("record %d: %s %w", i+1, f.Name, err)
+			}
+			got[f.Name] = x
+		}
+		for k := range rec {
+			if _, ok := got[k]; !ok {
+				return nil, fmt.Errorf("record %d: there is no field %q", i+1, k)
+			}
+		}
+		out = append(out, got)
 	}
 	return out, nil
 }
