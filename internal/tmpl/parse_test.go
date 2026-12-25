@@ -36,12 +36,13 @@ func TestTemplates(t *testing.T) {
 		"{{ for h in hosts }}{{ h }}{{ if not loop.last }}, {{ end }}{{ end }}":                      "a.example, b.example",
 		"{{ for s in services }}\n{{ loop.index }}/{{ loop.count }} {{ s.name.upper }}\n{{ end }}\n": "1/2 API\n2/2 JOBS\n",
 		"{{ for h in none }}x{{ else }}nobody{{ end }}":                                              "nobody",
-		`{{ "{{ x }}" }}`:                       "{{ x }}",
-		"a\n{{ raw }}\n{{ x }}\n{{ end }}\nb":   "a\n{{ x }}\nb",
-		"k:\n  {{ include \"note\" }}\nz":       "k:\n  one\n\n  Order Desk\nz",
-		`[{{ include "note" }}]`:                "[one\n\nOrder Desk\n]",
-		"{{ if docker }}\r\nx\r\n{{ end }}\r\n": "x\r\n",
-		"{{ if docker }}  {{ end }}\n":          "  \n",
+		"run: ${{ matrix.go }} {{ port }}":                                                           "run: ${{ matrix.go }} 8080",
+		`{{ "{{ x }}" }}`:                                                                            "{{ x }}",
+		"a\n{{ raw }}\n{{ x }}\n{{ end }}\nb":                                                        "a\n{{ x }}\nb",
+		"k:\n  {{ include \"note\" }}\nz":                                                            "k:\n  one\n\n  Order Desk\nz",
+		`[{{ include "note" }}]`:                                                                     "[one\n\nOrder Desk\n]",
+		"{{ if docker }}\r\nx\r\n{{ end }}\r\n":                                                      "x\r\n",
+		"{{ if docker }}  {{ end }}\n":                                                               "  \n",
 	} {
 		if got, err := render(t, src); err != nil || got != want {
 			t.Errorf("%q gave %q (%v), want %q", src, got, err, want)

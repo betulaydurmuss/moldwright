@@ -117,6 +117,11 @@ func scan(file, src string) ([]tag, error) {
 		if err != nil {
 			return nil, &Error{file, line + strings.Count(src[from:open], "\n"), err.Error()}
 		}
+		// ${{ ... }} belongs to CI files and is left as it is.
+		if open > 0 && src[open-1] == '$' {
+			i = end
+			continue
+		}
 		t := tag{}
 		inner := strings.TrimSpace(src[open+2 : end-2])
 		word, rest, _ := strings.Cut(strings.ReplaceAll(inner, "\n", " "), " ")
