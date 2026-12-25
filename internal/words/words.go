@@ -43,3 +43,47 @@ func Kebab(s string) string { return strings.ToLower(strings.Join(Split(s), "-")
 
 // Snake writes my_first_name.
 func Snake(s string) string { return strings.ToLower(strings.Join(Split(s), "_")) }
+
+// Constant writes MY_FIRST_NAME.
+func Constant(s string) string { return strings.ToUpper(strings.Join(Split(s), "_")) }
+
+// Pascal writes MyFirstName.
+func Pascal(s string) string {
+	var b strings.Builder
+	for _, w := range Split(s) {
+		b.WriteString(capital(strings.ToLower(w)))
+	}
+	return b.String()
+}
+
+// Camel writes myFirstName.
+func Camel(s string) string {
+	var b strings.Builder
+	for i, w := range Split(s) {
+		if w = strings.ToLower(w); i > 0 {
+			w = capital(w)
+		}
+		b.WriteString(w)
+	}
+	return b.String()
+}
+
+// Title writes My First Name and leaves words that are all capitals.
+func Title(s string) string {
+	ws := Split(s)
+	for i, w := range ws {
+		if len(w) == 1 || w != strings.ToUpper(w) {
+			ws[i] = capital(strings.ToLower(w))
+		}
+	}
+	return strings.Join(ws, " ")
+}
+
+func capital(w string) string {
+	rs := []rune(w)
+	if len(rs) == 0 {
+		return w
+	}
+	rs[0] = unicode.ToUpper(rs[0])
+	return string(rs)
+}

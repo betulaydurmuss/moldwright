@@ -21,3 +21,21 @@ func TestSplit(t *testing.T) {
 		}
 	}
 }
+
+func TestCases(t *testing.T) {
+	const in = "order HTTPDesk"
+	for name, x := range map[string]struct {
+		fn   func(string) string
+		want string
+	}{
+		"kebab": {Kebab, "order-http-desk"}, "snake": {Snake, "order_http_desk"}, "constant": {Constant, "ORDER_HTTP_DESK"},
+		"pascal": {Pascal, "OrderHttpDesk"}, "camel": {Camel, "orderHttpDesk"}, "title": {Title, "Order HTTP Desk"},
+	} {
+		if got := x.fn(in); got != x.want {
+			t.Errorf("%s: %q, want %q", name, got, x.want)
+		}
+		if got := x.fn(""); got != "" {
+			t.Errorf("%s of nothing: %q", name, got)
+		}
+	}
+}
