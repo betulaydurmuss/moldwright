@@ -6,12 +6,20 @@ import { castPage } from "./cast.js";
 import { sourcePage } from "./source.js";
 import { trialsPage } from "./trials.js";
 import { comparePage } from "./compare.js";
+import { findingsPage } from "./findings.js";
+import { moldsPage } from "./molds.js";
+import { languagePage } from "./language.js";
+import { aboutPage } from "./about.js";
 
 const PAGES = [
   ["cast", "Cast", castPage],
   ["source", "Source", sourcePage],
   ["trials", "Trials", trialsPage],
   ["compare", "Compare", comparePage],
+  ["findings", "Findings", findingsPage],
+  ["molds", "Molds", moldsPage],
+  ["language", "Language", languagePage],
+  ["about", "About", aboutPage],
 ];
 
 const page = document.getElementById("page"), nav = document.getElementById("nav"), pick = document.getElementById("mold"), notice = document.getElementById("notice");
