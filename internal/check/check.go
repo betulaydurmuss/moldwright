@@ -3,6 +3,7 @@ package check
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -157,11 +158,21 @@ func (c *checker) unused() {
 	}
 }
 
+var tagLike = regexp.MustCompile(`(^|[^$])\{\{\s*(?:if |for )?([A-Za-z_][A-Za-z0-9_]*)`)
+
 func (c *checker) files(tr *trial.Result) {
 	for _, f := range c.m.Files {
 		name := mold.FilesDir + "/" + f.Source
 		if tr.Written[name] == 0 && tr.Failed == 0 {
 			c.add("never-written", name, 0, "none of %d trials wrote it", len(tr.Cases))
+		}
+		if !f.IsTemplate() && !mold.Binary(f.Data) {
+			for i, line := range strings.Split(string(f.Data), "\n") {
+				if m := tagLike.FindStringSubmatch(line); m != nil && c.m.Question(m[2]) != nil {
+					c.add("unrendered-tag", name, i+1, "{{ %s }} is copied as it is", m[2])
+					break
+				}
+			}
 		}
 	}
 }
