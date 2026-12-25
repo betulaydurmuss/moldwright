@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="96" viewBox="0 0 470 96">
+  <rect x="8" y="16" width="78" height="62" rx="9" fill="none" stroke="#6d7368" stroke-width="6"/>
+  <path d="M8 35h78M30 35v10M64 35v10" fill="none" stroke="#6d7368" stroke-width="6"/>
+  <rect x="18" y="45" width="24" height="21" fill="none" stroke="#f1f1ed" stroke-width="3"/>
+  <rect x="52" y="45" width="24" height="21" fill="#d9702c" stroke="#f1f1ed" stroke-width="3"/>
+  <text x="106" y="54" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="42" font-weight="700" letter-spacing="-1" fill="#f1f1ed">moldwright</text>
+  <text x="108" y="78" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="14" fill="#a9ada4">projects from molds that have been tried out</text>
+</svg>
