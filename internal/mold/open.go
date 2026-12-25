@@ -5,7 +5,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"maps"
 	"os"
+	"slices"
 )
 
 // Open reads a mold from a folder or a zip file on disk.
@@ -47,4 +51,29 @@ func Zip(b []byte) (*Mold, error) {
 		return nil, err
 	}
 	return Load(root)
+}
+
+// Pack writes the files of a mold into a zip, and only those: mold.json
+// and what is below files, parts and samples.
+func Pack(w io.Writer, fsys fs.FS) error {
+	m, err := Load(fsys)
+	if err != nil {
+		return err
+	}
+	return ZipFiles(w, m.Raw)
+}
+
+// ZipFiles writes files by path into a zip, in order.
+func ZipFiles(w io.Writer, files map[string][]byte) error {
+	z := zip.NewWriter(w)
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		f, err := z.Create(name)
+		if err != nil {
+			return err
+		}
+		if _, err := f.Write(files[name]); err != nil {
+			return err
+		}
+	}
+	return z.Close()
 }

@@ -4,8 +4,39 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 )
+
+func TestPackAndOpen(t *testing.T) {
+	var buf bytes.Buffer
+	if err := Pack(&buf, files()); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := Load(files())
+	m, err := Zip(buf.Bytes())
+	if err != nil || m.Hash != want.Hash {
+		t.Fatalf("read back: %v", err)
+	}
+	dir := t.TempDir()
+	name := filepath.Join(dir, "m.zip")
+	if err := os.WriteFile(name, buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if m, err := Open(name); err != nil || m.Name != "shop" {
+		t.Errorf("open zip: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, DescriptionFile), []byte(desc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if m, err := Open(dir); err != nil || m.Name != "shop" {
+		t.Errorf("open folder: %v", err)
+	}
+	if _, err := Open(filepath.Join(dir, "gone")); err == nil {
+		t.Error("opened nothing")
+	}
+}
 
 // Zip files of a repository hold everything in one folder.
 func TestZipWithAFolder(t *testing.T) {
