@@ -60,6 +60,7 @@ func TestFindings(t *testing.T) {
 		{"idle-rule", project, `{"match": "gone/**", "executable": true}`, nil, "mold.json:0"},
 		{"never-written", project, `{"match": "a", "when": "project == \"no\""}`, []string{"files/a", ""}, "files/a:0"},
 		{"unrendered-tag", project, "", []string{"files/a", "x\n${{ project }}\n{{ project }}"}, "files/a:3"},
+		{"plain-script", project, "", []string{"files/run.sh", "#!/bin/sh\n"}, "files/run.sh:0"},
 	} {
 		fs := look(t, x.questions, x.rules, x.files...)
 		if len(fs) != 1 || fs[0].Code != x.code {

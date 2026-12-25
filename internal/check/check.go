@@ -174,5 +174,9 @@ func (c *checker) files(tr *trial.Result) {
 				}
 			}
 		}
+		if strings.HasSuffix(strings.TrimSuffix(f.Source, mold.Suffix), ".sh") && strings.HasPrefix(string(f.Data), "#!") &&
+			!slices.ContainsFunc(f.Rules, func(r *schema.Rule) bool { return r.Executable }) {
+			c.add("plain-script", name, 0, "it starts with #! but no rule makes it executable")
+		}
 	}
 }
