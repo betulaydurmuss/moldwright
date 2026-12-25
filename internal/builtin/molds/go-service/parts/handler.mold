@@ -1,0 +1,10 @@
+{{# the outermost handler, with what was asked for around it }}
+{{ if "limits" in extras and "logging" in extras }}
+return logged(http.MaxBytesHandler(mux, maxBody))
+{{ else if "limits" in extras }}
+return http.MaxBytesHandler(mux, maxBody)
+{{ else if "logging" in extras }}
+return logged(mux)
+{{ else }}
+return mux
+{{ end }}

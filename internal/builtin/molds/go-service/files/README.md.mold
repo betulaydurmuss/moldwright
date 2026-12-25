@@ -1,0 +1,47 @@
+# {{ project | title }}
+
+{{ about }}.
+
+## Run
+
+```sh
+go run ./cmd/{{ project | kebab }}
+```
+
+It listens on 127.0.0.1:{{ port }}; `{{ env }}_ADDR` changes that.
+{{ if storage == "file" }}
+Records are kept in `{{ data }}`, or where `{{ env }}_DATA` points.
+{{ else }}
+Records are kept in memory and gone after a restart.
+{{ end }}
+{{ if resources or "health" in extras }}
+
+## Endpoints
+
+| Request | What it does |
+|---|---|
+{{ if "health" in extras }}
+| `GET /healthz` | says that the service is up |
+{{ end }}
+{{ for r in resources }}
+| `GET /{{ r.name | kebab | plural }}` | lists every {{ r.name | lower }} |
+{{ if not r.readonly }}
+| `POST /{{ r.name | kebab | plural }}` | adds one |
+{{ end }}
+{{ end }}
+{{ end }}
+{{ if docker }}
+
+## Container
+
+```sh
+docker build -t {{ project | kebab }} .
+docker run --rm -p 127.0.0.1:{{ port }}:{{ port }} {{ project | kebab }}
+```
+{{ end }}
+{{ if license != "none" }}
+
+## License
+
+{{ license | upper }}, see [LICENSE](LICENSE).
+{{ end }}

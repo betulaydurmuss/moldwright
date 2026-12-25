@@ -1,0 +1,16 @@
+FROM golang:1.25-alpine AS build
+WORKDIR /src
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 go build -trimpath -o /out/{{ project | kebab }} ./cmd/{{ project | kebab }}
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/{{ project | kebab }} /usr/local/bin/{{ project | kebab }}
+ENV {{ env }}_ADDR=0.0.0.0:{{ port }}
+{{ if storage == "file" }}
+ENV {{ env }}_DATA=/data/{{ data | split("/") | last }}
+VOLUME /data
+{{ end }}
+EXPOSE {{ port }}
+ENTRYPOINT ["/usr/local/bin/{{ project | kebab }}"]

@@ -13,7 +13,7 @@ import (
 var files embed.FS
 
 // Names lists the molds in the order they are shown.
-var Names = []string{"static-site"}
+var Names = []string{"go-service", "static-site"}
 
 // FS returns the files of a mold, nil if there is none of that name.
 func FS(name string) fs.FS {

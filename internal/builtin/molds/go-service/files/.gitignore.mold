@@ -1,0 +1,6 @@
+bin/
+*.exe
+{{ if storage == "file" }}
+{{ data | split("/") | last }}
+{{ data | split("/") | last }}.tmp
+{{ end }}

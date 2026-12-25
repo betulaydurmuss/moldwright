@@ -1,8 +1,11 @@
 package builtin
 
 import (
+	"os"
+	"os/exec"
 	"testing"
 
+	"github.com/betulaydurmuss/moldwright/internal/cast"
 	"github.com/betulaydurmuss/moldwright/internal/check"
 	"github.com/betulaydurmuss/moldwright/internal/trial"
 )
@@ -24,5 +27,38 @@ func TestMoldsAreClean(t *testing.T) {
 	}
 	if m, err := Open("nothing"); m != nil || err != nil {
 		t.Error("opened a mold that is not there")
+	}
+}
+
+// What go-service makes has to build and pass its own tests.
+func TestGoServiceBuilds(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the go command")
+	}
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("no go command")
+	}
+	m, err := Open("go-service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range m.Samples {
+		t.Run(s.Name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			p := cast.Build(m, s.Answers)
+			if err := cast.Write(dir, p, cast.NewLock(m, p), false); err != nil {
+				t.Fatal(err)
+			}
+			for _, args := range [][]string{{"vet", "./..."}, {"test", "./..."}} {
+				cmd := exec.Command(goTool, args...)
+				cmd.Dir = dir
+				cmd.Env = append(os.Environ(), "GOFLAGS=-mod=mod", "GOPROXY=off", "GOWORK=off")
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("go %v: %v\n%s", args, err, out)
+				}
+			}
+		})
 	}
 }

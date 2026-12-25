@@ -1,0 +1,38 @@
+// Package store keeps records by kind{{ if storage == "file" }}, in memory and in a JSON file{{ end }}.
+package store
+
+import "sync"
+
+// Record is one entry, as the client sent it.
+type Record map[string]any
+
+// Store is safe for use by many requests at once.
+type Store struct {
+	mu      sync.Mutex
+	records map[string][]Record
+	{{ if storage == "file" }}
+	path    string // empty: nothing is written
+	{{ end }}
+}
+
+// New returns an empty store that lives in memory.
+func New() *Store { return &Store{records: map[string][]Record{}} }
+
+// List returns the records of a kind, oldest first.
+func (s *Store) List(kind string) []Record {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Record{}, s.records[kind]...)
+}
+
+// Add stores a record and returns its number.
+func (s *Store) Add(kind string, r Record) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.records[kind] = append(s.records[kind], r)
+	{{ if storage == "file" }}
+	return len(s.records[kind]), s.save()
+	{{ else }}
+	return len(s.records[kind]), nil
+	{{ end }}
+}

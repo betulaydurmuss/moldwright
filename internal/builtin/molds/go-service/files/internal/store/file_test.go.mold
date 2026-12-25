@@ -1,0 +1,21 @@
+package store
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestRecordsSurvive(t *testing.T) {
+	path := filepath.Join(t.TempDir(), {{ data | split("/") | last | quote }})
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Add("thing", Record{"name": "first"}); err != nil {
+		t.Fatal(err)
+	}
+	again, err := Open(path)
+	if err != nil || len(again.List("thing")) != 1 {
+		t.Fatalf("after opening again: %v %v", again, err)
+	}
+}

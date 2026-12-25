@@ -1,0 +1,35 @@
+{
+  "name": "go-service",
+  "version": "1.3.0",
+  "title": "Go service",
+  "about": "An HTTP service on the standard library, with tests, storage, a container and CI as asked for.",
+  "questions": [
+    {"name": "project", "type": "text", "title": "Project", "help": "Write it as people say it; folders and packages get their own spelling.", "required": true, "max": 40, "pattern": "[A-Za-z][A-Za-z0-9 _-]*", "hint": "start with a letter, then letters, digits, spaces and dashes"},
+    {"name": "module", "type": "text", "title": "Module path", "help": "Where the code will live.", "default": "example.com/{{ project | kebab }}", "pattern": "[a-z0-9.~/_-]+", "hint": "small letters, digits, dots, dashes and slashes"},
+    {"name": "about", "type": "text", "title": "In one sentence", "default": "A small HTTP service", "max": 120},
+    {"name": "port", "type": "number", "title": "Port", "default": 8080, "min": 1024, "max": 65535},
+    {"name": "resources", "type": "records", "title": "Resources", "help": "Each gets its own handlers under its plural.", "default": [{"name": "item", "readonly": false}], "max": 12, "fields": [
+      {"name": "name", "type": "text", "title": "Name", "required": true, "pattern": "[A-Za-z][A-Za-z0-9 ]*", "hint": "letters, digits and spaces"},
+      {"name": "readonly", "type": "bool", "title": "Read only"}
+    ]},
+    {"name": "storage", "type": "choice", "title": "Storage", "options": [{"value": "memory", "title": "In memory"}, {"value": "file", "title": "A JSON file"}], "default": "memory"},
+    {"name": "data", "type": "text", "title": "Data file", "default": "{{ project | kebab }}.json", "when": "storage == \"file\"", "pattern": "[A-Za-z0-9._/-]+", "hint": "letters, digits, dots, dashes and slashes"},
+    {"name": "extras", "type": "choices", "title": "Extras", "options": [{"value": "health", "title": "Health endpoint"}, {"value": "logging", "title": "Request log"}, {"value": "limits", "title": "Body limits"}], "default": ["health", "logging"]},
+    {"name": "docker", "type": "bool", "title": "Container image", "default": true},
+    {"name": "ci", "type": "bool", "title": "GitHub Actions", "default": true},
+    {"name": "license", "type": "choice", "title": "License", "options": [{"value": "mit", "title": "MIT"}, {"value": "isc", "title": "ISC"}, {"value": "none", "title": "None"}], "default": "mit"},
+    {"name": "holder", "type": "text", "title": "Copyright holder", "when": "license != \"none\"", "default": "The {{ project | title }} authors"},
+    {"name": "year", "type": "number", "title": "Year", "when": "license != \"none\"", "default": 2026, "min": 1970, "max": 2100},
+    {"name": "env", "type": "text", "computed": "{{ project | constant }}"}
+  ],
+  "files": [
+    {"match": "internal/api/resource.go", "each": "r in resources", "as": "internal/api/{{ r.name.snake }}.go"},
+    {"match": "internal/store/file*.go", "when": "storage == \"file\""},
+    {"match": "Dockerfile", "when": "docker"},
+    {"match": ".dockerignore", "when": "docker"},
+    {"match": ".github/**", "when": "ci"},
+    {"match": "LICENSE", "when": "license != \"none\""},
+    {"match": "scripts/*.sh", "executable": true}
+  ],
+  "next": "cd {{ project | kebab }}\ngo test ./...\ngo run ./cmd/{{ project | kebab }}\n"
+}

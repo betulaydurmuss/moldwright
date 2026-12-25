@@ -1,0 +1,32 @@
+package api
+
+import (
+	{{ if not r.readonly }}
+	"encoding/json"
+	{{ end }}
+	"net/http"
+	{{ if not r.readonly }}
+
+	"{{ module }}/internal/store"
+	{{ end }}
+)
+
+func (a *API) list{{ r.name | pascal | plural }}(w http.ResponseWriter, _ *http.Request) {
+	write(w, http.StatusOK, a.db.List("{{ r.name | kebab }}"))
+}
+{{ if not r.readonly }}
+
+func (a *API) add{{ r.name | pascal }}(w http.ResponseWriter, r *http.Request) {
+	var rec store.Record
+	if err := json.NewDecoder(r.Body).Decode(&rec); err != nil {
+		write(w, http.StatusBadRequest, map[string]string{"error": "the body has to be a JSON object"})
+		return
+	}
+	id, err := a.db.Add("{{ r.name | kebab }}", rec)
+	if err != nil {
+		write(w, http.StatusInternalServerError, map[string]string{"error": "could not store it"})
+		return
+	}
+	write(w, http.StatusCreated, map[string]int{"id": id})
+}
+{{ end }}

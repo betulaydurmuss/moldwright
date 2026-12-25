@@ -1,0 +1,8 @@
+{
+  "project": "tiny",
+  "resources": [],
+  "extras": [],
+  "docker": false,
+  "ci": false,
+  "license": "none"
+}

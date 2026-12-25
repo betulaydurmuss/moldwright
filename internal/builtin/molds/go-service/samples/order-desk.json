@@ -1,0 +1,12 @@
+{
+  "project": "Order Desk",
+  "about": "Takes orders and hands them to the kitchen",
+  "port": 8090,
+  "resources": [
+    {"name": "order", "readonly": false},
+    {"name": "menu entry", "readonly": true}
+  ],
+  "storage": "file",
+  "docker": false,
+  "extras": ["health", "logging", "limits"]
+}

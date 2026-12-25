@@ -1,0 +1,61 @@
+// Package api serves the resources over HTTP.
+package api
+
+import (
+	"encoding/json"
+	{{ if "logging" in extras }}
+	"log/slog"
+	{{ end }}
+	"net/http"
+	{{ if "logging" in extras }}
+	"time"
+	{{ end }}
+
+	"{{ module }}/internal/store"
+)
+{{ if "limits" in extras }}
+
+// maxBody bounds what a request may send.
+const maxBody = 1 << 20
+{{ end }}
+
+// API is the service without its listener.
+type API struct {
+	db *store.Store
+}
+
+// New wires the routes.
+func New(db *store.Store) http.Handler {
+	{{ if resources }}
+	a := &API{db: db}
+	{{ end }}
+	mux := http.NewServeMux()
+	{{ if "health" in extras }}
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		write(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	{{ end }}
+	{{ for r in resources }}
+	mux.HandleFunc("GET /{{ r.name | kebab | plural }}", a.list{{ r.name | pascal | plural }})
+	{{ if not r.readonly }}
+	mux.HandleFunc("POST /{{ r.name | kebab | plural }}", a.add{{ r.name | pascal }})
+	{{ end }}
+	{{ end }}
+	{{ include "handler" }}
+}
+
+func write(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+{{ if "logging" in extras }}
+
+func logged(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		slog.Info("request", "method", r.Method, "path", r.URL.Path, "took", time.Since(start))
+	})
+}
+{{ end }}

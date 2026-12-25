@@ -1,0 +1,38 @@
+package api
+
+import (
+	"net/http"
+	"net/http/httptest"
+	{{ if resources }}
+	"strings"
+	{{ end }}
+	"testing"
+
+	"{{ module }}/internal/store"
+)
+
+func TestRoutes(t *testing.T) {
+	h := New(store.New())
+	for _, x := range []struct {
+		method, path, body string
+		want               int
+	}{
+		{"GET", "/nowhere", "", http.StatusNotFound},
+		{{ if "health" in extras }}
+		{"GET", "/healthz", "", http.StatusOK},
+		{{ end }}
+		{{ for r in resources }}
+		{"GET", "/{{ r.name | kebab | plural }}", "", http.StatusOK},
+		{{ if not r.readonly }}
+		{"POST", "/{{ r.name | kebab | plural }}", `{"name": "first"}`, http.StatusCreated},
+		{"POST", "/{{ r.name | kebab | plural }}", `nonsense`, http.StatusBadRequest},
+		{{ end }}
+		{{ end }}
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(x.method, x.path, {{ if resources }}strings.NewReader(x.body){{ else }}nil{{ end }}))
+		if w.Code != x.want {
+			t.Errorf("%s %s: %d, want %d", x.method, x.path, w.Code, x.want)
+		}
+	}
+}
