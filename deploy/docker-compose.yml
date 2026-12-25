@@ -1,0 +1,19 @@
+# Serves the molds in ./molds read-only. The container listens on all of its
+# own interfaces, but the panel is published on the loopback interface of the
+# host only.
+services:
+  moldwright:
+    build:
+      context: ..
+    image: moldwright:local
+    command: ["serve", "-addr", "0.0.0.0:8773", "-listen-any", "-max-upload", "0", "/molds/my-mold"]
+    environment:
+      MOLDWRIGHT_TOKEN: ${MOLDWRIGHT_TOKEN:?set a token}
+    volumes:
+      - ./molds:/molds:ro
+    ports:
+      - "127.0.0.1:8773:8773"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
