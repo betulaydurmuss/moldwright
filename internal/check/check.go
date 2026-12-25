@@ -42,6 +42,7 @@ func Run(m *mold.Mold, tr *trial.Result) []Finding {
 	c.templates()
 	c.unused()
 	c.files(tr)
+	c.trials(tr)
 	slices.SortStableFunc(c.out, func(a, b Finding) int {
 		return cmp.Or(rank(a.Level)-rank(b.Level), strings.Compare(a.File, b.File), a.Line-b.Line)
 	})
@@ -189,6 +190,61 @@ func (c *checker) files(tr *trial.Result) {
 		if strings.HasSuffix(strings.TrimSuffix(f.Source, mold.Suffix), ".sh") && strings.HasPrefix(string(f.Data), "#!") &&
 			!slices.ContainsFunc(f.Rules, func(r *schema.Rule) bool { return r.Executable }) {
 			c.add("plain-script", name, 0, "it starts with #! but no rule makes it executable")
+		}
+	}
+}
+
+var codeOf = map[string]string{
+	cast.BadAnswer: "bad-answers", cast.BadPath: "bad-path", cast.Collision: "name-clash", cast.BadRender: "render-error",
+	trial.BadSyntax: "broken-output", trial.NotTidy: "untidy-go",
+}
+
+// trials reports each problem once, with the first case that shows it.
+// Places already reported for a reason above are left out: the trial only
+// ran into the same thing.
+func (c *checker) trials(tr *trial.Result) {
+	known := map[string]bool{}
+	for _, f := range c.out {
+		if f.Level == Bad {
+			known[fmt.Sprintf("%s:%d", f.File, f.Line)] = true
+			if f.Code == "asked-later" {
+				known["answer"] = true
+			}
+		}
+	}
+	at := map[string]int{}
+	for _, k := range tr.Cases {
+		for _, p := range k.Problems {
+			file := p.File
+			if p.Kind == cast.BadAnswer {
+				if known["answer"] {
+					continue
+				}
+				file = mold.DescriptionFile
+				if k.Kind == trial.Sample {
+					file = mold.SamplesDir + "/" + k.Name + ".json"
+				}
+			}
+			if (p.Kind == cast.BadRender || p.Kind == cast.BadPath) && known[fmt.Sprintf("%s:%d", strings.TrimSuffix(file, " (next)"), p.Line)] {
+				continue
+			}
+			key := p.Kind + "\x00" + file + "\x00" + fmt.Sprint(p.Line)
+			if p.Kind == cast.BadAnswer {
+				key = p.Message
+			}
+			if i, seen := at[key]; seen {
+				if c.out[i].Case != k.Name {
+					c.out[i].Cases++
+				}
+				continue
+			}
+			msg := p.Message
+			if p.Path != "" {
+				msg = p.Path + ": " + msg
+			}
+			f := c.add(codeOf[p.Kind], file, p.Line, "%s", msg)
+			f.Case, f.Cases = k.Name, 1
+			at[key] = len(c.out) - 1
 		}
 	}
 }

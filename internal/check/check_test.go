@@ -55,6 +55,8 @@ func TestFindings(t *testing.T) {
 		{"asked-later", `{"name": "early", "type": "text", "title": "E", "default": "{{ project }}"}, ` + project, "", []string{"files/a.mold", "{{ early }}"}, "mold.json:0"},
 		{"unknown-part", project, "", []string{"files/a.mold", `{{ include "x" }}`}, "files/a.mold:1"},
 		{"unknown-option", project + license, "", []string{"files/a.mold", `{{ if license == "bsd" }}{{ end }}`}, "files/a.mold:1"},
+		{"render-error", project + `, {"name": "l", "type": "list", "title": "L", "default": ["a"]}`, "", []string{"files/a.mold", "{{ l | first }}"}, "files/a.mold:1"},
+		{"broken-output", project + docker, "", []string{"files/a.json.mold", "[1\n{{ if docker }}\n, 2,\n{{ end }}\n]"}, "files/a.json.mold:5"},
 		{"unused-question", project + docker, "", nil, "mold.json:0"},
 		{"unused-part", project, "", []string{"parts/x", "y"}, "parts/x:0"},
 		{"idle-rule", project, `{"match": "gone/**", "executable": true}`, nil, "mold.json:0"},
