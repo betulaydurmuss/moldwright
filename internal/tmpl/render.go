@@ -1,8 +1,10 @@
 package tmpl
 
 import (
+	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Piece is a run of output with its origin.
@@ -184,6 +186,122 @@ func (e *Env) binary(x binary) (any, error) {
 		return n > 0, nil
 	}
 	return n >= 0, nil
+}
+
+type run struct {
+	parts map[string]*Template
+	size  int
+	steps int
+	out   []Piece
+}
+
+// Render writes a template out. The error, if any, is an *Error.
+func Render(t *Template, env *Env, parts map[string]*Template) ([]Piece, error) {
+	r := &run{parts: parts}
+	if err := r.nodes(t.File, t.body, env, nil, 0); err != nil {
+		return nil, err
+	}
+	return r.out, nil
+}
+
+// Join puts the text of pieces together.
+func Join(ps []Piece) string {
+	var b strings.Builder
+	for _, p := range ps {
+		b.WriteString(p.Text)
+	}
+	return b.String()
+}
+
+func (r *run) emit(p Piece) error {
+	if p.Text == "" {
+		return nil
+	}
+	if r.size += len(p.Text); r.size > maxOutput {
+		return errors.New("the output is larger than 4 MiB")
+	}
+	r.out = append(r.out, p)
+	return nil
+}
+
+func (r *run) nodes(file string, ns []node, env *Env, why []string, deep int) error {
+	for _, n := range ns {
+		line := 0
+		var err error
+		if r.steps++; r.steps > maxSteps {
+			err = errors.New("the template repeats itself too often")
+		}
+		switch n := n.(type) {
+		case textNode:
+			line = n.line
+			if err == nil {
+				err = r.emit(Piece{Text: n.s, File: file, Line: line, Why: why})
+			}
+		case printNode:
+			line = n.line
+			v, from, e := env.Eval(n.x)
+			s := ""
+			if e == nil {
+				s, e = Text(v)
+			}
+			if err = errors.Join(err, e); err == nil {
+				err = r.emit(Piece{Text: s, File: file, Line: line, From: from, Why: why})
+			}
+		case ifNode:
+			line = n.arms[0].line
+			if err == nil {
+				line, err = r.branch(file, n, env, why, deep)
+			}
+		}
+		if err != nil {
+			var at *Error
+			if errors.As(err, &at) {
+				return at
+			}
+			return &Error{File: file, Line: line, Msg: err.Error()}
+		}
+	}
+	return nil
+}
+
+// branch renders the first arm that holds. The answers looked at on the
+// way there all have a say in it.
+func (r *run) branch(file string, n ifNode, env *Env, why []string, deep int) (int, error) {
+	for _, a := range n.arms {
+		if a.cond != nil {
+			v, from, err := env.Eval(a.cond)
+			if err != nil {
+				return a.line, err
+			}
+			why = merge(why, from)
+			if !Truth(v) {
+				continue
+			}
+		}
+		return a.line, r.nodes(file, a.body, env, why, deep)
+	}
+	return n.arms[0].line, nil
+}
+
+// indentLines puts indent before every line of s that is not empty; start
+// tells whether s begins at the start of a line, and the result whether
+// what follows does.
+func indentLines(s, indent string, start bool) (string, bool) {
+	if indent == "" {
+		return s, strings.HasSuffix(s, "\n")
+	}
+	var b strings.Builder
+	for _, line := range strings.SplitAfter(s, "\n") {
+		if line == "" {
+			continue
+		}
+		if start && strings.TrimSpace(line) != "" {
+			b.WriteString(indent)
+		}
+		b.WriteString(line)
+		start = strings.HasSuffix(line, "\n")
+	}
+	return b.String(), start
 }
 
 func merge(a, b []string) []string {
