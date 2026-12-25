@@ -1,6 +1,8 @@
 package cast
 
 import (
+	"archive/zip"
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -87,5 +89,24 @@ func TestWriteStaysInside(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(outside); len(left) > 0 {
 		t.Errorf("outside: %v", left)
+	}
+}
+
+func TestZip(t *testing.T) {
+	m := shop(t, "1.0.0")
+	p := Build(m, answers())
+	var buf bytes.Buffer
+	if err := Zip(&buf, "desk", p, NewLock(m, p)); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil || len(z.File) != 7 || z.File[0].Name != "desk/README" || z.File[6].Name != "desk/.moldwright.json" {
+		t.Fatalf("%v", err)
+	}
+	if z.File[3].Mode()&0o100 == 0 {
+		t.Error("run.sh is not executable")
+	}
+	if Zip(&buf, "x", Build(m, nil), nil) == nil {
+		t.Error("zipped a project with problems")
 	}
 }
