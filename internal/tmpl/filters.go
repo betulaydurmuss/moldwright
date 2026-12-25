@@ -80,6 +80,8 @@ var Filters = []Filter{
 	{"pascal", 0, "words run together, each with a capital", `"order-desk" | pascal`, "OrderDesk", onText(words.Pascal)},
 	{"constant", 0, "capitals joined by underscores, for environment variables", `"orderDesk" | constant`, "ORDER_DESK", onText(words.Constant)},
 	{"title", 0, "words with capitals and spaces, for headings", `"order_desk" | title`, "Order Desk", onText(words.Title)},
+	{"slug", 0, "kebab without accents, for addresses", `"Çiçek Dükkânı" | slug`, "cicek-dukkani", onText(words.Slug)},
+	{"ascii", 0, "accented letters replaced by plain ones", `"Łódź" | ascii`, "Lodz", onText(words.ASCII)},
 	{"upper", 0, "all capitals", `"desk" | upper`, "DESK", onText(strings.ToUpper)},
 	{"lower", 0, "all small letters", `"Desk" | lower`, "desk", onText(strings.ToLower)},
 	{"replace", 2, "one text put in place of another", `"a.b.c" | replace(".", "/")`, "a/b/c", withTexts(func(s string, a []string) (any, error) {
