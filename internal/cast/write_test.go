@@ -73,3 +73,19 @@ func TestWriteDoesNotOverwrite(t *testing.T) {
 		t.Error("wrote a project with problems")
 	}
 }
+
+// A link in the target must not lead a write out of it.
+func TestWriteStaysInside(t *testing.T) {
+	outside, dir := t.TempDir(), t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(dir, "svc")); err != nil {
+		t.Skip("no links here:", err)
+	}
+	m := shop(t, "1.0.0")
+	p := Build(m, answers())
+	if err := Write(dir, p, NewLock(m, p), true); err == nil {
+		t.Error("wrote through a link")
+	}
+	if left, _ := os.ReadDir(outside); len(left) > 0 {
+		t.Errorf("outside: %v", left)
+	}
+}
