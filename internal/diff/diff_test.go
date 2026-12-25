@@ -1,0 +1,56 @@
+package diff
+
+import (
+	"math/rand/v2"
+	"strings"
+	"testing"
+)
+
+func ops(ls []Line) string {
+	var b strings.Builder
+	for _, l := range ls {
+		b.WriteString(l.Op + l.Text)
+	}
+	return b.String()
+}
+
+func TestLines(t *testing.T) {
+	for _, x := range []struct{ a, b, want string }{
+		{"", "", ""}, {"a\n", "a\n", " a"}, {"", "a\nb\n", "+a+b"}, {"a\nb\nc\n", "a\nc\n", " a-b c"},
+		{"a\nb\nc\nd\n", "a\nx\nc\ny\nd\n", " a-b+x c+y d"}, {"a\na\n", "a\n", " a-a"},
+	} {
+		if got := ops(Lines(x.a, x.b)); got != x.want {
+			t.Errorf("%q %q: %s, want %s", x.a, x.b, got, x.want)
+		}
+	}
+}
+
+// Whatever the texts, both sides can be read back from the comparison.
+func TestLinesKeepBothSides(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	text := func(n int) string {
+		var b strings.Builder
+		for range r.IntN(n) {
+			b.WriteString(string(rune('a'+r.IntN(4))) + "\n")
+		}
+		return b.String()
+	}
+	check := func(a, b string) {
+		var x, y strings.Builder
+		for _, l := range Lines(a, b) {
+			if l.Op != "+" {
+				x.WriteString(l.Text + "\n")
+			}
+			if l.Op != "-" {
+				y.WriteString(l.Text + "\n")
+			}
+		}
+		if x.String() != a || y.String() != b {
+			t.Fatalf("%q %q", a, b)
+		}
+	}
+	for range 300 {
+		check(text(20), text(20))
+	}
+	check(strings.Repeat("a\nb\n", 1500), strings.Repeat("c\n", 3000)) // past the size of the table
+}
