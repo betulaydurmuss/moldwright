@@ -54,3 +54,11 @@ func TestLinesKeepBothSides(t *testing.T) {
 	}
 	check(strings.Repeat("a\nb\n", 1500), strings.Repeat("c\n", 3000)) // past the size of the table
 }
+
+func TestAround(t *testing.T) {
+	a := strings.Repeat("x\n", 10) + "old\n" + strings.Repeat("y\n", 10)
+	got := Around(Lines(a, strings.Replace(a, "old", "new", 1)), 1)
+	if s := ops(got); s != "~ x-old+new y~" {
+		t.Errorf("%s", s)
+	}
+}

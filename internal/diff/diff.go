@@ -81,3 +81,25 @@ func middle(x, y []string, skip int) []Line {
 	}
 	return out
 }
+
+// Around keeps changed lines and n lines of context; a Line with Op "~"
+// stands for what was left out.
+func Around(ls []Line, n int) []Line {
+	keep := make([]bool, len(ls))
+	for i, l := range ls {
+		if l.Op != " " {
+			for j := max(0, i-n); j <= min(len(ls)-1, i+n); j++ {
+				keep[j] = true
+			}
+		}
+	}
+	out := []Line{}
+	for i, l := range ls {
+		if keep[i] {
+			out = append(out, l)
+		} else if i == 0 || keep[i-1] {
+			out = append(out, Line{Op: "~"})
+		}
+	}
+	return out
+}
