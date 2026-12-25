@@ -109,6 +109,7 @@ func Build(m *mold.Mold, answers map[string]any) *Project {
 		b.file(f, env)
 	}
 	slices.SortFunc(p.Files, func(x, y File) int { return strings.Compare(x.Path, y.Path) })
+	b.folders()
 	return p
 }
 
@@ -220,4 +221,21 @@ func (b *builder) one(f *mold.File, env *tmpl.Env, why []string, exec bool) {
 	}
 	out.Size, out.Lines = len(out.Data), mold.Lines(out.Data)
 	b.p.Files = append(b.p.Files, out)
+}
+
+// folders finds paths that are a file in one place and a folder in
+// another.
+func (b *builder) folders() {
+	for _, f := range b.p.Files {
+		low := strings.ToLower(f.Path)
+		for i := range low {
+			if low[i] != '/' {
+				continue
+			}
+			if other, taken := b.seen[low[:i]]; taken {
+				b.fail(Problem{Kind: Collision, File: f.Source, Message: fmt.Sprintf("needs the folder %s, which %s writes as a file", f.Path[:i], other)})
+				return
+			}
+		}
+	}
 }

@@ -83,12 +83,13 @@ func TestBuildProblems(t *testing.T) {
 		kind    string
 		want    string
 	}{
-		"no answer": {nil, map[string]any{}, BadAnswer, "project needs an answer"},
-		"broken":    {[]string{"files/b.mold", "{{ if"}, answers(), BadRender, "files/b.mold:1: a tag starts"},
-		"render":    {[]string{"files/b.mold", "\n{{ nope }}"}, answers(), BadRender, `files/b.mold:2: there is no "nope"`},
-		"path name": {[]string{"files/{{nope}}/b", ""}, answers(), BadPath, `there is no "nope"`},
-		"escape":    {[]string{"files/{{project}}/b", ""}, map[string]any{"project": ".."}, BadPath, "leaves its folder"},
-		"collision": {[]string{"files/readme", ""}, answers(), Collision, "and so does files/README.mold"},
+		"no answer":   {nil, map[string]any{}, BadAnswer, "project needs an answer"},
+		"broken":      {[]string{"files/b.mold", "{{ if"}, answers(), BadRender, "files/b.mold:1: a tag starts"},
+		"render":      {[]string{"files/b.mold", "\n{{ nope }}"}, answers(), BadRender, `files/b.mold:2: there is no "nope"`},
+		"path name":   {[]string{"files/{{nope}}/b", ""}, answers(), BadPath, `there is no "nope"`},
+		"escape":      {[]string{"files/{{project}}/b", ""}, map[string]any{"project": ".."}, BadPath, "leaves its folder"},
+		"collision":   {[]string{"files/readme", ""}, answers(), Collision, "and so does files/README.mold"},
+		"file folder": {[]string{"files/readme/x", ""}, answers(), Collision, "needs the folder readme"},
 		"two items": {nil, map[string]any{"project": "x", "services": []any{map[string]any{"name": "a b"}, map[string]any{"name": "a-b"}}},
 			Collision, "writes svc/a-b.go"},
 	} {
