@@ -55,6 +55,12 @@ func (c *checker) questions() {
 	for i := range c.m.Questions {
 		q := &c.m.Questions[i]
 		for _, u := range q.Uses() {
+			for _, r := range u.Refs {
+				if at := slices.IndexFunc(c.m.Questions, func(o schema.Question) bool { return o.Name == r.Name }); at >= i {
+					c.used[r.Name] = true
+					c.add("asked-later", mold.DescriptionFile, 0, "%s refers to %s, which is settled later", q.Name, r.Name)
+				}
+			}
 			c.uses(mold.DescriptionFile, "question "+q.Name+": ", u)
 		}
 	}
