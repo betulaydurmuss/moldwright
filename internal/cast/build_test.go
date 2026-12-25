@@ -67,7 +67,7 @@ func TestBuild(t *testing.T) {
 	if string(last.Data) != "package web_api\n" || !slices.Equal(last.Why, []string{"services"}) || last.Lines != 1 {
 		t.Errorf("svc: %+v", last)
 	}
-	if !p.Files[3].Executable || !p.Files[2].Binary || p.Files[2].Pieces != nil {
+	if !p.Files[3].Executable || !p.Files[2].Binary || p.Files[2].Pieces != nil || p.Next != "cd order-desk" {
 		t.Errorf("flags: %+v", p.Files)
 	}
 	p = Build(shop(t, "1.0.0"), map[string]any{"project": "x", "docker": true})

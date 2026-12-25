@@ -110,6 +110,15 @@ func Build(m *mold.Mold, answers map[string]any) *Project {
 	}
 	slices.SortFunc(p.Files, func(x, y File) int { return strings.Compare(x.Path, y.Path) })
 	b.folders()
+	if m.Next != "" {
+		t, err := tmpl.Parse("mold.json (next)", m.Next)
+		if err == nil {
+			var ps []tmpl.Piece
+			ps, err = tmpl.Render(t, env, m.Included)
+			p.Next = tmpl.Join(ps)
+		}
+		b.failed(BadRender, "mold.json (next)", err)
+	}
 	return p
 }
 
