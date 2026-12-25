@@ -38,6 +38,7 @@ func Run(m *mold.Mold, tr *trial.Result) []Finding {
 	}
 	c.questions()
 	c.templates()
+	c.unused()
 	slices.SortStableFunc(c.out, func(a, b Finding) int {
 		return cmp.Or(rank(a.Level)-rank(b.Level), strings.Compare(a.File, b.File), a.Line-b.Line)
 	})
@@ -136,5 +137,18 @@ func (c *checker) templates() {
 		c.add("template-error", mold.DescriptionFile, 0, "next: %v", err)
 	} else {
 		c.uses(mold.DescriptionFile, "next: ", t.Uses(nil))
+	}
+}
+
+func (c *checker) unused() {
+	for _, q := range c.m.Questions {
+		if !c.used[q.Name] {
+			c.add("unused-question", mold.DescriptionFile, 0, "%s is asked for and never used", q.Name)
+		}
+	}
+	for _, p := range c.m.Parts {
+		if !c.parts[p.Name] {
+			c.add("unused-part", mold.PartsDir+"/"+p.Name, 0, "no template includes it")
+		}
 	}
 }
