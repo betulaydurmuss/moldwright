@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
+	"github.com/betulaydurmuss/moldwright/internal/builtin"
 	"github.com/betulaydurmuss/moldwright/internal/mold"
 	"github.com/betulaydurmuss/moldwright/internal/store"
 )
@@ -47,5 +49,32 @@ func TestReportAndPack(t *testing.T) {
 	m, err := mold.Zip(do(s, "GET", "/api/molds/m1/pack", "").Body.Bytes())
 	if err != nil || m.Name != "go-service" {
 		t.Errorf("pack: %v", err)
+	}
+}
+
+func TestUpload(t *testing.T) {
+	var buf bytes.Buffer
+	if err := mold.Pack(&buf, builtin.FS("static-site")); err != nil {
+		t.Fatal(err)
+	}
+	s := newServer(t, nil)
+	var info store.Info
+	w := do(s, "POST", "/api/molds", buf.String())
+	if into(t, w, &info); w.Code != 201 || info.ID != "m3" || info.Name != "static-site" {
+		t.Errorf("%d %+v", w.Code, info)
+	}
+	if w := do(s, "POST", "/api/molds", "hello"); w.Code != 422 {
+		t.Errorf("no zip: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/molds", strings.Repeat("x", 1<<20+1)); w.Code != 413 {
+		t.Errorf("too large: %d", w.Code)
+	}
+	if w := do(newServer(t, func(o *Options) { o.MaxUpload = 0 }), "POST", "/api/molds", "x"); w.Code != 403 {
+		t.Errorf("turned off: %d", w.Code)
+	}
+	for w = do(s, "POST", "/api/molds", buf.String()); w.Code == 201; w = do(s, "POST", "/api/molds", buf.String()) {
+	}
+	if w.Code != 507 {
+		t.Errorf("full: %d", w.Code)
 	}
 }

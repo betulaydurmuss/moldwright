@@ -2,7 +2,9 @@ package server
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/betulaydurmuss/moldwright/internal/check"
@@ -124,4 +126,29 @@ func download(w http.ResponseWriter, name, ctype string, b []byte) {
 	w.Header().Set("Content-Type", ctype)
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, name))
 	_, _ = w.Write(b)
+}
+
+// upload reads a mold posted as a zip file.
+func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
+	if s.opt.MaxUpload <= 0 {
+		writeError(w, http.StatusForbidden, "uploads are turned off")
+		return
+	}
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, s.opt.MaxUpload))
+	if err != nil {
+		writeError(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("the file is larger than %d bytes", s.opt.MaxUpload))
+		return
+	}
+	m, err := mold.Zip(b)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	info, err := s.opt.Set.Add(m, "upload", nil)
+	if errors.Is(err, store.ErrFull) {
+		writeError(w, http.StatusInsufficientStorage, "no room for more molds; restart moldwright to clear them")
+		return
+	}
+	s.opt.Log.Info("mold uploaded", "name", info.Name, "version", info.Version)
+	writeJSON(w, http.StatusCreated, info)
 }
